@@ -127,6 +127,21 @@ Git operations are in `GitBranchService.swift`, observed
 repository state is in `BranchStore.swift`, and changes/diff state is in
 `GitChanges.swift`. Format touched Swift files using the root `.swiftformat`.
 
+## Unit tests
+
+Select the **GitKutulhu** scheme and press **⌘U** in Xcode, or run this command
+from the repository root.
+
+```sh
+xcodebuild -project GitKutulhu/GitKutulhu.xcodeproj -scheme GitKutulhu \
+  -configuration Debug -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+```
+
+The Swift Testing suites in `GitKutulhu/GitKutulhuTests/` cover remote selection
+and push guards, split diffs, commit graph layout, and workspace state. The test
+target compiles the relevant app sources directly and uses isolated preferences.
+It runs without launching the app or accessing a Git repository.
+
 ## Integration checks
 
 The standalone Swift 6 integration test runs the same branch service used by the

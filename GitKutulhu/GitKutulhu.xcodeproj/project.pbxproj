@@ -8,18 +8,47 @@
 
 /* Begin PBXFileReference section */
 		8529D7E2307BC62A00140426 /* GitKutulhu.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GitKutulhu.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D724F512307D100000AF1254 /* GitKutulhuTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GitKutulhuTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D724F514307D100000AF1254 /* Exceptions for "GitKutulhu" folder in "GitKutulhuTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				BranchStore.swift,
+				GitBranchService.swift,
+				GitChanges.swift,
+				GitHistory.swift,
+				RepositoryWorkspaceStore.swift,
+				WorkspaceModels.swift,
+			);
+			target = D724F511307D100000AF1254 /* GitKutulhuTests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		8529D7E4307BC62A00140426 /* GitKutulhu */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D724F514307D100000AF1254 /* Exceptions for "GitKutulhu" folder in "GitKutulhuTests" target */,
+			);
 			path = GitKutulhu;
+			sourceTree = "<group>";
+		};
+		D724F513307D100000AF1254 /* GitKutulhuTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = GitKutulhuTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		8529D7DF307BC62A00140426 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		D724F516307D100000AF1254 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
 			);
@@ -31,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				8529D7E4307BC62A00140426 /* GitKutulhu */,
+				D724F513307D100000AF1254 /* GitKutulhuTests */,
 				8529D7E3307BC62A00140426 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -39,6 +69,7 @@
 			isa = PBXGroup;
 			children = (
 				8529D7E2307BC62A00140426 /* GitKutulhu.app */,
+				D724F512307D100000AF1254 /* GitKutulhuTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -64,6 +95,24 @@
 			productReference = 8529D7E2307BC62A00140426 /* GitKutulhu.app */;
 			productType = "com.apple.product-type.application";
 		};
+		D724F511307D100000AF1254 /* GitKutulhuTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D724F518307D100000AF1254 /* Build configuration list for PBXNativeTarget "GitKutulhuTests" */;
+			buildPhases = (
+				D724F515307D100000AF1254 /* Sources */,
+				D724F516307D100000AF1254 /* Frameworks */,
+				D724F517307D100000AF1254 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				D724F513307D100000AF1254 /* GitKutulhuTests */,
+			);
+			name = GitKutulhuTests;
+			productName = GitKutulhuTests;
+			productReference = D724F512307D100000AF1254 /* GitKutulhuTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -76,6 +125,10 @@
 				TargetAttributes = {
 					8529D7E1307BC62A00140426 = {
 						CreatedOnToolsVersion = 27.0;
+					};
+					D724F511307D100000AF1254 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 8529D7E1307BC62A00140426;
 					};
 				};
 			};
@@ -98,6 +151,7 @@
 			projectRoot = "";
 			targets = (
 				8529D7E1307BC62A00140426 /* GitKutulhu */,
+				D724F511307D100000AF1254 /* GitKutulhuTests */,
 			);
 		};
 /* End PBXProject section */
@@ -108,10 +162,20 @@
 			files = (
 			);
 		};
+		D724F517307D100000AF1254 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		8529D7DE307BC62A00140426 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		D724F515307D100000AF1254 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -303,6 +367,34 @@
 			};
 			name = Release;
 		};
+		D724F519307D100000AF1254 /* Debug configuration for PBXNativeTarget "GitKutulhuTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = in.ghisla.GitKutulhuTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		D724F51A307D100000AF1254 /* Release configuration for PBXNativeTarget "GitKutulhuTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = in.ghisla.GitKutulhuTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -319,6 +411,14 @@
 			buildConfigurations = (
 				8529D7EE307BC62A00140426 /* Debug configuration for PBXNativeTarget "GitKutulhu" */,
 				8529D7EF307BC62A00140426 /* Release configuration for PBXNativeTarget "GitKutulhu" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		D724F518307D100000AF1254 /* Build configuration list for PBXNativeTarget "GitKutulhuTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D724F519307D100000AF1254 /* Debug configuration for PBXNativeTarget "GitKutulhuTests" */,
+				D724F51A307D100000AF1254 /* Release configuration for PBXNativeTarget "GitKutulhuTests" */,
 			);
 			defaultConfigurationName = Release;
 		};
