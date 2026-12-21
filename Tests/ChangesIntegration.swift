@@ -17,6 +17,26 @@ struct ChangesIntegration {
         let service = GitBranchService()
         let clean = try await service.workingChanges(at: root)
         precondition(clean.isEmpty)
+        await expectNoPreview(service, at: root)
+
+        let composer = ChangesStore()
+        await composer.reload(at: root)
+        precondition(composer.canPrepareCommit && !composer.canStageAll && !composer.canCommit)
+
+        // An oversized diff must not become a partial prompt.
+        try write(String(repeating: "é", count: 50000), "oversized.txt", at: root)
+        await composer.reload(at: root)
+        composer.message = "Draft"
+        precondition(composer.canPrepareCommit && composer.canStageAll && !composer.canCommit)
+
+        try await service.stage(nil, at: root)
+        await composer.reload(at: root)
+        precondition(composer.canPrepareCommit && !composer.canStageAll && composer.canCommit)
+        composer.message = ""
+        precondition(composer.canPrepareCommit && !composer.canCommit)
+
+        await expectNoPreview(service, at: root)
+        try git(["rm", "-f", "--", "oversized.txt"], at: root)
 
         // Paths are NUL-delimited and passed as literal arguments, including pathspec syntax.
         let paths = ["café\tline\nfile.txt", ":(glob)*.txt", "-option.txt", "[abc].txt", "space name.txt"]
@@ -44,6 +64,10 @@ struct ChangesIntegration {
 
         let staged = files.first { $0.path == paths[0] }!
         try write("changed after staging\n", paths[0], at: root)
+
+        let firstPreview = try await service.stagedDiff(at: root)
+        precondition(firstPreview.contains(":(glob)*.txt") && firstPreview.contains("+first"))
+        precondition(!firstPreview.contains("changed after staging") && !firstPreview.contains("ignored.txt"))
 
         // Unstage on an unborn branch, preserving newer working-copy content.
         try await service.unstage(staged, at: root)
@@ -74,6 +98,10 @@ struct ChangesIntegration {
         precondition(indexDiff.contains("+staged") && !indexDiff.contains("+unstaged"))
         precondition(workDiff.contains("-staged") && workDiff.contains("+unstaged"))
 
+        let preview = try await service.stagedDiff(at: root)
+        precondition(preview.contains("+staged") && !preview.contains("+unstaged"))
+        try await verifyGeneration(preview, at: root)
+
         let rows = GitDiffRow.split(indexDiff)
         precondition(rows.contains { $0.before == "first" && $0.after == "staged" && $0.oldLine == 1 && $0.newLine == 1 })
         precondition(rows.contains { $0.before == "second" && $0.after == "second" && !$0.changed && $0.newLine == 2 })
@@ -101,6 +129,9 @@ struct ChangesIntegration {
         precondition(files.allSatisfy(\.staged))
         precondition(files.contains { $0.path == "-option.txt" && $0.status == "D" })
         precondition(files.contains { $0.path == "renamed.txt" && $0.status == "A" })
+
+        let binaryPreview = try await service.stagedDiff(at: root)
+        precondition(binaryPreview.contains("Binary files") && binaryPreview.contains("renamed.txt"))
 
         // Hook rejection surfaces Git's message and retains index and draft.
         try write("#!/bin/sh\necho 'Commit rejected by test hook' >&2\nexit 1\n", ".git/hooks/pre-commit", at: root)
@@ -139,9 +170,12 @@ struct ChangesIntegration {
         files = try await service.workingChanges(at: root)
         precondition(files.count == 1 && files[0].conflicted && !files[0].staged)
 
+        await expectNoPreview(service, at: root)
+
         let store = ChangesStore()
         await store.reload(at: root)
         precondition(store.hasConflicts && store.stagedCount == 0 && !store.isLoading)
+        precondition(!store.canPrepareCommit && !store.canStageAll && !store.canCommit)
         store.message = "Keep draft"
         await store.reload(at: root)
         precondition(store.message == "Keep draft")
@@ -155,6 +189,82 @@ struct ChangesIntegration {
 }
 
 private extension ChangesIntegration {
+    static func expectNoPreview(_ service: GitBranchService, at root: URL) async {
+        do {
+            _ = try await service.stagedDiff(at: root)
+            preconditionFailure("Expected the staged preview to be unavailable")
+        } catch {
+            precondition(error is GitOperationError)
+        }
+    }
+
+    static func verifyGeneration(_ preview: String, at root: URL) async throws {
+        let store = ChangesStore()
+        await store.reload(at: root)
+        store.message = "Keep draft"
+
+        do {
+            try await store.generateMessage(for: "outdated preview", at: root) { _ in
+                preconditionFailure("Do not send stale previews")
+            }
+            preconditionFailure("Expected the stale preview to be rejected")
+        } catch CommitMessageError.stale {}
+
+        let cancelled = Task {
+            try await store.generateMessage(for: preview, at: root) { _ in
+                withUnsafeCurrentTask { $0?.cancel() }
+
+                return "Late response"
+            }
+        }
+
+        do {
+            try await cancelled.value
+            preconditionFailure("A cancelled response must not change the draft")
+        } catch is CancellationError {}
+
+        precondition(store.message == "Keep draft")
+
+        do {
+            try await store.generateMessage(for: preview, at: root) { _ in throw CommitMessageError.limit }
+            preconditionFailure("Expected generation to fail")
+        } catch CommitMessageError.limit {}
+
+        precondition(store.message == "Keep draft")
+
+        do {
+            try await store.generateMessage(for: preview, at: root) { _ in
+                store.message = "Newer draft"
+
+                return "Obsolete"
+            }
+            preconditionFailure("A newer draft must win")
+        } catch CommitMessageError.stale {}
+
+        precondition(store.message == "Newer draft")
+
+        do {
+            try await store.generateMessage(for: preview, at: root) { _ in
+                try write("other", "other.txt", at: root)
+                try git(["add", "--", "other.txt"], at: root)
+
+                return "Obsolete"
+            }
+            preconditionFailure("Expected a changed index to invalidate the response")
+        } catch CommitMessageError.stale {}
+
+        precondition(store.message == "Newer draft")
+        try git(["rm", "-f", "--", "other.txt"], at: root)
+
+        try await store.generateMessage(for: preview, at: root) { patch in
+            precondition(patch == preview)
+
+            return "Generated subject"
+        }
+
+        precondition(store.message == "Generated subject")
+    }
+
     static func check(_ condition: @autoclosure () throws -> Bool) rethrows {
         let result = try condition()
         precondition(result)

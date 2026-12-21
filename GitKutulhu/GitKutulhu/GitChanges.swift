@@ -105,6 +105,18 @@ final class ChangesStore {
         files.contains(where: \.conflicted)
     }
 
+    var canPrepareCommit: Bool {
+        !isLoading && error == nil && !hasConflicts && root != nil
+    }
+
+    var canStageAll: Bool {
+        canPrepareCommit && files.contains { !$0.staged }
+    }
+
+    var canCommit: Bool {
+        canPrepareCommit && stagedCount > 0 && !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     func reload(at root: URL?) async {
         let request = UUID()
         self.request = request

@@ -20,7 +20,7 @@ struct ChangesView: View {
 
                             Button("Stage all") { branches.stage(nil) }
                                 .buttonStyle(.borderless).font(.caption)
-                                .disabled(branches.isBusy || store.isLoading || store.error != nil || store.hasConflicts || !store.files.contains(where: { !$0.staged }))
+                                .disabled(branches.isBusy || !store.canStageAll)
                         }.padding(16)
 
                         Divider()
@@ -147,6 +147,7 @@ struct FileChangeRow: View {
 struct CommitComposer: View {
     @Bindable var store: ChangesStore
     let branches: BranchStore
+    @State private var showsGenerator = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -165,6 +166,16 @@ struct CommitComposer: View {
                 .lineLimit(3 ... 5)
                 .disabled(branches.isBusy)
 
+            Button("Generate with AI…", systemImage: "sparkles") { showsGenerator = true }
+                .buttonStyle(.glass)
+                .disabled(branches.isBusy || !store.canPrepareCommit)
+                .help("Preview staged changes and generate a commit message with OpenAI.")
+                .sheet(isPresented: $showsGenerator) {
+                    if let root = store.repositoryRoot {
+                        CommitMessageSheet(store: store, branches: branches, root: root)
+                    }
+                }
+
             Button {
                 let message = store.message
 
@@ -177,7 +188,7 @@ struct CommitComposer: View {
             } label: {
                 Label("Commit staged changes", systemImage: "checkmark").frame(maxWidth: .infinity).padding(.vertical, 5)
             }.buttonStyle(.glassProminent)
-                .disabled(branches.isBusy || store.isLoading || store.error != nil || store.hasConflicts || store.stagedCount == 0 || store.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .disabled(branches.isBusy || !store.canCommit)
 
             Text("Commits include staged changes only and remain local until pushed.").font(.caption2).foregroundStyle(.secondary)
         }.padding(16)

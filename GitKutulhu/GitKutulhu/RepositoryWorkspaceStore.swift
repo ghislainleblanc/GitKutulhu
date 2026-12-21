@@ -156,13 +156,12 @@ final class RepositoryWorkspaceStore {
 
 private extension RepositoryWorkspaceStore {
     func add(_ snapshot: GitRepositorySnapshot) async {
-        let root = snapshot.root.resolvingSymlinksInPath().standardizedFileURL
+        let root = snapshot.root
 
         if let existing = repositories.first(where: { $0.root == root }) {
             await existing.branches.load(at: root)
         } else {
-            let canonicalSnapshot = GitRepositorySnapshot(root: root, currentBranch: snapshot.currentBranch, branches: snapshot.branches, remotes: snapshot.remotes)
-            repositories.append(RepositorySession(root: root, snapshot: canonicalSnapshot))
+            repositories.append(RepositorySession(root: root, snapshot: snapshot))
         }
 
         selectedID = root

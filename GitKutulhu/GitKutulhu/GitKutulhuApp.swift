@@ -10,5 +10,9 @@ struct GitKutulhuApp: App {
         }
         .defaultSize(width: 1380, height: 860)
         .windowToolbarStyle(.unified(showsTitle: false))
+
+        Settings {
+            OpenAISettingsView()
+        }
     }
 }

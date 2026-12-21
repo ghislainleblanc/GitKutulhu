@@ -70,7 +70,7 @@ The app uses `/usr/bin/git`, requires installed Apple command line tools, and
 includes Homebrew locations when finding credential helpers. Git terminal
 prompts are disabled and SSH uses batch mode. Missing credentials, unknown SSH
 hosts, missing permissions, or expired credentials return an error; authenticate
-or trust the host outside the app and retry. No credentials are stored by the app.
+or trust the host outside the app and retry. The app stores no Git credentials.
 Network operations have a 60-second termination deadline.
 
 App Sandbox is disabled in both build configurations so the Git subprocess can
@@ -122,6 +122,26 @@ Unresolved files are marked `U`. Resolve them in an external editor and stage
 each resolved file; commits and **Stage all** are disabled while conflicts remain.
 Pull, merge, and rebase actions are not exposed yet.
 
+### Generate a commit message with OpenAI
+
+Choose **Generate with AI…** in Changes, even before staging files. Enter
+your [OpenAI API key](https://platform.openai.com/api-keys) and choose **Save key**.
+You can also save, replace, or remove the key in **GitKutulhu → Settings…** (⌘,).
+The key is stored in macOS Keychain and shared across repositories in the app.
+If nothing is staged, choose **Stage all** in the dialog or cancel and stage
+individual files in Changes. Staging alone never sends a request to OpenAI.
+
+Review the entire preview for sensitive content, including deleted lines and
+filenames. **Generate** sends the displayed staged diff to OpenAI's Responses API
+using GPT-5.4 mini with `store: false`. API charges may apply. The preview covers
+all staged files regardless of the search filter. Unstaged edits and the existing
+draft stay local. Diffs over 64 KiB are rejected instead of being truncated.
+
+The result is an editable English draft. **Generate and replace** replaces an
+existing draft only on success. Canceling or changing the staged diff while
+waiting leaves your message intact. Review the draft and choose **Commit staged
+changes** when ready.
+
 UI components are grouped by workflow in `HistoryView.swift` and `ChangesView.swift`.
 Git operations are in `GitBranchService.swift`, observed
 repository state is in `BranchStore.swift`, and changes/diff state is in
@@ -138,7 +158,8 @@ xcodebuild -project GitKutulhu/GitKutulhu.xcodeproj -scheme GitKutulhu \
 ```
 
 The Swift Testing suites in `GitKutulhu/GitKutulhuTests/` cover remote selection
-and push guards, split diffs, commit graph layout, and workspace state. The test
+and push guards, split diffs, commit graph layout, workspace state, and OpenAI
+request formatting and response handling. The test
 target compiles the relevant app sources directly and uses isolated preferences.
 It runs without launching the app or accessing a Git repository.
 
@@ -185,12 +206,15 @@ swiftc -swift-version 6 -module-cache-path /tmp/GitKutulhu-module-cache \
 Changes integration checks cover initial commits, ignored files, literal
 Unicode/tab/newline/glob-like paths, staged and unstaged patches, split hunk
 alignment, partial staging, unstaging without changing working files, binary
-files, deletions, renames, hook failures, conflict status, and store reset/errors:
+files, deletions, renames, hook failures, conflict status, and store reset/errors.
+They also check staged previews and draft generation with simulated replies,
+without an API key or network connection.
 
 ```sh
 swiftc -swift-version 6 -module-cache-path /tmp/GitKutulhu-module-cache \
   GitKutulhu/GitKutulhu/GitBranchService.swift GitKutulhu/GitKutulhu/GitHistory.swift \
-  GitKutulhu/GitKutulhu/GitChanges.swift Tests/ChangesIntegration.swift \
+  GitKutulhu/GitKutulhu/GitChanges.swift GitKutulhu/GitKutulhu/OpenAICommitMessage.swift \
+  Tests/ChangesIntegration.swift \
   -o /tmp/GitKutulhu-changes-tests
 /tmp/GitKutulhu-changes-tests
 ```

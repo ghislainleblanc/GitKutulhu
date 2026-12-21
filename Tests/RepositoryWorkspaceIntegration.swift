@@ -9,6 +9,8 @@ struct RepositoryWorkspaceIntegration {
             return
         }
 
+        try await verifyDraftAfterStaging()
+
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("GitKutulhu-workspace-" + UUID().uuidString).resolvingSymlinksInPath()
         let suite = "GitKutulhu-workspace-tests-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
@@ -150,6 +152,37 @@ struct RepositoryWorkspaceIntegration {
 }
 
 private extension RepositoryWorkspaceIntegration {
+    static func verifyDraftAfterStaging() async throws {
+        let folder = URL(fileURLWithPath: "/private/tmp", isDirectory: true).appendingPathComponent("GitKutulhu-draft-" + UUID().uuidString)
+        let suite = "GitKutulhu-draft-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+
+        try git(["init", "--initial-branch=main"], at: folder)
+        try "change".write(to: folder.appendingPathComponent("file.txt"), atomically: true, encoding: .utf8)
+
+        let store = RepositoryWorkspaceStore(defaults: defaults)
+        await store.open([folder])
+        let session = store.selectedRepository!
+        await session.changes.reload(at: session.branches.repository?.root)
+        session.changes.message = "Keep this draft"
+
+        session.branches.stage(nil)
+
+        while session.branches.isBusy {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        await session.changes.reload(at: session.branches.repository?.root)
+        precondition(session.changes.repositoryRoot == session.root)
+        precondition(session.changes.stagedCount == 1 && session.changes.message == "Keep this draft")
+    }
+
     static func verifyRelaunch() async throws {
         let arguments = CommandLine.arguments
         let store = RepositoryWorkspaceStore(defaults: UserDefaults(suiteName: arguments[1])!)

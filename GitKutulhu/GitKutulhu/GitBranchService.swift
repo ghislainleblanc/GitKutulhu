@@ -45,7 +45,8 @@ actor GitBranchService {
 
     func snapshot(at folder: URL) throws -> GitRepositorySnapshot {
         let rootPath = try run(["rev-parse", "--show-toplevel"], at: folder)
-        let root = URL(fileURLWithPath: rootPath, isDirectory: true)
+        // Use the same root identity on open and after mutations, including /private/tmp aliases.
+        let root = URL(fileURLWithPath: rootPath, isDirectory: true).resolvingSymlinksInPath().standardizedFileURL
 
         let current = try run(["symbolic-ref", "--quiet", "--short", "HEAD"], at: root, allowedStatuses: [0, 1])
         let remotes = try run(["remote"], at: root).components(separatedBy: "\n").filter { !$0.isEmpty }
@@ -157,6 +158,24 @@ actor GitBranchService {
         return try run(arguments, at: root, allowedStatuses: file.status == "?" ? [0, 1] : [0])
     }
 
+    func stagedDiff(at root: URL) throws -> String {
+        let conflicts = try run(["ls-files", "--unmerged", "-z", "--"], at: root)
+
+        guard conflicts.isEmpty else {
+            throw GitOperationError(errorDescription: String(localized: "Resolve conflicts in your editor, then stage the resolved files."))
+        }
+
+        let arguments = ["diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
+                         "--submodule=short", "--full-index", "--unified=1", "--src-prefix=a/", "--dst-prefix=b/", "--"]
+        let patch = try run(arguments, at: root, previewByteLimit: 65536)
+
+        guard !patch.isEmpty else {
+            throw GitOperationError(errorDescription: String(localized: "Stage changes before generating a commit message."))
+        }
+
+        return patch
+    }
+
     func stage(_ file: GitWorkingFile?, at root: URL) throws {
         // Literal pathspecs handle names containing glob characters or :(...) safely.
         try run(["--literal-pathspecs", "add", "--all", "--", file?.path ?? "."], at: root)
@@ -248,7 +267,7 @@ private extension GitBranchService {
     }
 
     @discardableResult
-    func run(_ arguments: [String], at root: URL, allowedStatuses: Set<Int32> = [0]) throws -> String {
+    func run(_ arguments: [String], at root: URL, allowedStatuses: Set<Int32> = [0], previewByteLimit: Int? = nil) throws -> String {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
         process.arguments = arguments
@@ -266,7 +285,9 @@ private extension GitBranchService {
 
         let pipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = pipe
+
+        // Diagnostics must never become part of a patch sent to OpenAI.
+        process.standardError = previewByteLimit == nil ? pipe : FileHandle.nullDevice
 
         try process.run()
 
@@ -278,14 +299,33 @@ private extension GitBranchService {
         DispatchQueue.global().asyncAfter(deadline: .now() + 60, execute: timeout)
 
         // Drain while the child runs, so large fetch output cannot fill the pipe.
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        var data = Data()
+
+        if let limit = previewByteLimit {
+            while true {
+                let chunk = pipe.fileHandleForReading.availableData
+
+                if chunk.isEmpty { break }
+
+                if data.count <= limit {
+                    data.append(chunk)
+                }
+            }
+        } else {
+            data = pipe.fileHandleForReading.readDataToEndOfFile()
+        }
+
         process.waitUntilExit()
         timeout.cancel()
+
+        if let limit = previewByteLimit, data.count > limit {
+            throw GitOperationError(errorDescription: String(localized: "The staged diff is too large. Stage fewer changes or write the message manually."))
+        }
 
         let output = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
 
         guard allowedStatuses.contains(process.terminationStatus), process.terminationReason == .exit else {
-            let message = output.isEmpty ? String(localized: "Git could not finish. Check repository access and authentication, then retry.") : output
+            let message = output.isEmpty || previewByteLimit != nil ? String(localized: "Git could not finish. Check repository access and authentication, then retry.") : output
 
             // Avoid displaying embedded HTTPS credentials from Git diagnostics.
             let redacted = message.replacingOccurrences(of: #"https?://[^\s/@]+(?::[^\s/@]*)?@"#, with: "https://", options: .regularExpression)
