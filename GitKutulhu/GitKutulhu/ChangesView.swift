@@ -42,7 +42,7 @@ struct ChangesView: View {
                             LazyVStack(alignment: .leading, spacing: 4) {
                                 ForEach([false, true], id: \.self) { staged in
                                     Text(staged ? "Staged changes" : "Unstaged changes")
-                                        .font(.caption.weight(.semibold)).foregroundStyle(Palette.muted).padding(8)
+                                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(8)
 
                                     ForEach(store.files.filter { $0.staged == staged && (search.isEmpty || $0.path.localizedCaseInsensitiveContains(search)) }) { file in
                                         FileChangeRow(file: file, selected: store.selectedID == file.id, disabled: branches.isBusy || store.isLoading || store.error != nil, select: { store.selectedID = file.id }, toggle: {
@@ -62,17 +62,16 @@ struct ChangesView: View {
                         CommitComposer(store: store, branches: branches)
                     }
                     .frame(minWidth: 260, idealWidth: 300, maxWidth: 360)
-                    .background(Palette.panel)
 
                     VStack(spacing: 0) {
                         if let file = store.selectedFile {
                             HStack {
-                                Image(systemName: "doc.text").foregroundStyle(Palette.muted)
+                                Image(systemName: "doc.text").foregroundStyle(.secondary)
 
                                 VStack(alignment: .leading) {
                                     Text(verbatim: file.path).font(.callout.weight(.medium))
 
-                                    Text(file.staged ? "Staged changes" : "Unstaged changes").font(.caption).foregroundStyle(Palette.muted)
+                                    Text(file.staged ? "Staged changes" : "Unstaged changes").font(.caption).foregroundStyle(.secondary)
                                 }
 
                                 Spacer()
@@ -131,7 +130,7 @@ struct FileChangeRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Button(action: toggle) { Image(systemName: file.staged ? "checkmark.square.fill" : "square").foregroundStyle(file.staged ? Palette.accent : Palette.muted) }
+            Button(action: toggle) { Image(systemName: file.staged ? "checkmark.square.fill" : "square").foregroundStyle(file.staged ? Color.accentColor : .secondary) }
                 .buttonStyle(.plain).disabled(disabled)
                 .help(file.staged ? "Unstage file" : "Stage file").accessibilityLabel(file.staged ? "Unstage file" : "Stage file")
 
@@ -139,9 +138,9 @@ struct FileChangeRow: View {
                 Text(verbatim: file.path).font(.callout).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain)
 
-            Text(verbatim: file.status).font(.caption2.bold()).foregroundStyle(file.conflicted ? .orange : Palette.accent)
+            Text(verbatim: file.status).font(.caption2.bold()).foregroundStyle(file.conflicted ? .orange : Color.accentColor)
         }
-        .padding(10).background(selected ? Palette.accent.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 6))
+        .padding(10).background(selected ? Color.accentColor.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 6))
     }
 }
 
@@ -156,14 +155,14 @@ struct CommitComposer: View {
 
                 Spacer()
 
-                Text(store.stagedCount, format: .number).foregroundStyle(Palette.accent)
+                Text(store.stagedCount, format: .number).foregroundStyle(Color.accentColor)
 
-                Text("staged").foregroundStyle(Palette.muted)
+                Text("staged").foregroundStyle(.secondary)
             }.font(.caption)
 
             TextField("Commit summary…", text: $store.message, axis: .vertical)
-                .textFieldStyle(.plain).lineLimit(3 ... 5).padding(10)
-                .background(Palette.background, in: RoundedRectangle(cornerRadius: 6))
+                .textFieldStyle(.roundedBorder)
+                .lineLimit(3 ... 5)
                 .disabled(branches.isBusy)
 
             Button {
@@ -177,10 +176,10 @@ struct CommitComposer: View {
                 }
             } label: {
                 Label("Commit staged changes", systemImage: "checkmark").frame(maxWidth: .infinity).padding(.vertical, 5)
-            }.buttonStyle(.borderedProminent)
+            }.buttonStyle(.glassProminent)
                 .disabled(branches.isBusy || store.isLoading || store.error != nil || store.hasConflicts || store.stagedCount == 0 || store.message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
-            Text("Commits include staged changes only and remain local until pushed.").font(.caption2).foregroundStyle(Palette.muted)
+            Text("Commits include staged changes only and remain local until pushed.").font(.caption2).foregroundStyle(.secondary)
         }.padding(16)
     }
 }
@@ -190,23 +189,11 @@ struct DiffViewer: View {
     let split: Bool
 
     var body: some View {
-        ScrollView([.horizontal, .vertical]) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Text(split ? "Before" : "Unified diff")
+        Group {
+            if split {
+                let rows = GitDiffRow.split(patch)
 
-                    if split {
-                        Spacer()
-
-                        Text("After")
-
-                        Spacer()
-                    }
-                }.font(.caption).foregroundStyle(Palette.muted).padding(12)
-
-                if split {
-                    let rows = GitDiffRow.split(patch)
-
+                ScrollView {
                     HStack(alignment: .top, spacing: 0) {
                         DiffColumn(rows: rows, before: true)
 
@@ -214,15 +201,21 @@ struct DiffViewer: View {
 
                         DiffColumn(rows: rows, before: false)
                     }
-                } else {
-                    ForEach(Array(patch.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
-                        DiffCell(text: line, number: nil, color: line.hasPrefix("+") ? Palette.accent : line.hasPrefix("-") ? .red : .clear)
+                }
+            } else {
+                ScrollView([.horizontal, .vertical]) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        Text("Unified diff").font(.caption).foregroundStyle(.secondary).padding(12)
+
+                        ForEach(Array(patch.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+                            DiffCell(text: line, number: nil, color: line.hasPrefix("+") ? .green : line.hasPrefix("-") ? .red : .clear)
+                        }
                     }
                 }
-            }.textSelection(.enabled)
+            }
         }
+        .textSelection(.enabled)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Palette.background)
     }
 }
 
@@ -231,13 +224,19 @@ private struct DiffColumn: View {
     let before: Bool
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                DiffCell(text: before ? row.before : row.after,
-                         number: before ? row.oldLine : row.newLine,
-                         color: row.changed ? (before ? .red : Palette.accent) : .clear)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(before ? "Before" : "After").font(.caption).foregroundStyle(.secondary).padding(12)
+
+            ScrollView(.horizontal) {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                        DiffCell(text: before ? row.before : row.after,
+                                 number: before ? row.oldLine : row.newLine,
+                                 color: row.changed ? (before ? .red : .green) : .clear)
+                    }
+                }
             }
-        }.frame(minWidth: 340, maxWidth: .infinity)
+        }
     }
 }
 
@@ -248,13 +247,13 @@ private struct DiffCell: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(verbatim: number?.formatted() ?? "").foregroundStyle(Palette.muted).frame(width: 45, alignment: .trailing)
+            Text(verbatim: number?.formatted() ?? "").foregroundStyle(.secondary).frame(width: 45, alignment: .trailing)
 
             Text(verbatim: text ?? "").fixedSize(horizontal: true, vertical: false)
 
             Spacer(minLength: 12)
         }
         .font(.system(size: 12, design: .monospaced)).frame(minWidth: 340, maxWidth: .infinity, alignment: .leading).frame(height: 26).padding(.horizontal, 8)
-        .background(text == nil ? .clear : color.opacity(0.08))
+        .background(text == nil ? .clear : color.opacity(0.13))
     }
 }

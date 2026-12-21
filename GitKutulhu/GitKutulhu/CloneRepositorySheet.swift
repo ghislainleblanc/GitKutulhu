@@ -29,7 +29,7 @@ struct CloneRepositorySheet: View {
                 .font(.title2.weight(.semibold))
 
             Text("Clone with an HTTPS or SSH URL using your existing Git credentials.")
-                .foregroundStyle(Palette.muted)
+                .foregroundStyle(.secondary)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Repository URL")
@@ -55,7 +55,7 @@ struct CloneRepositorySheet: View {
                             .help(Text(verbatim: parentFolder.path))
                     } else {
                         Text("Choose where to save the repository.")
-                            .foregroundStyle(Palette.muted)
+                            .foregroundStyle(.secondary)
                     }
 
                     Spacer()
@@ -74,7 +74,7 @@ struct CloneRepositorySheet: View {
             if let destination {
                 Text(verbatim: destination.path)
                     .font(.caption)
-                    .foregroundStyle(Palette.muted)
+                    .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
 
@@ -93,7 +93,7 @@ struct CloneRepositorySheet: View {
                 if store.isCloning {
                     ProgressView().controlSize(.small)
 
-                    Text("Cloning repository…").foregroundStyle(Palette.muted)
+                    Text("Cloning repository…").foregroundStyle(.secondary)
                 }
 
                 Spacer()
@@ -103,7 +103,7 @@ struct CloneRepositorySheet: View {
                     .keyboardShortcut(.cancelAction)
 
                 Button("Clone Repository", action: clone)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
                     .disabled(!canClone)
                     .keyboardShortcut(.defaultAction)
             }
@@ -111,7 +111,6 @@ struct CloneRepositorySheet: View {
         .textFieldStyle(.roundedBorder)
         .padding(24)
         .frame(width: 540)
-        .tint(Palette.accent)
         .disabled(store.isCloning)
         .interactiveDismissDisabled(store.isCloning)
         .onAppear { sourceIsFocused = true }

@@ -9,6 +9,6 @@ struct GitKutulhuApp: App {
             ContentView(repositories: repositories)
         }
         .defaultSize(width: 1380, height: 860)
-        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified(showsTitle: false))
     }
 }

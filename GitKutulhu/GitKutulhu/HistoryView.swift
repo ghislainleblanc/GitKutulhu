@@ -11,8 +11,10 @@ struct HistoryView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text("Repository history").font(.title2.weight(.semibold))
+
                     Spacer()
-                    Label("All branches", systemImage: "arrow.triangle.branch").font(.caption).foregroundStyle(Palette.muted)
+
+                    Label("All branches", systemImage: "arrow.triangle.branch").font(.caption).foregroundStyle(.secondary)
                 }.padding(20)
 
                 if repository == nil {
@@ -49,27 +51,36 @@ private struct HistoryCommitList: View {
         let rows = store.commits.enumerated().filter { _, commit in
             search.isEmpty || [commit.title, commit.message, commit.author, commit.email, commit.id, commit.references].contains { $0.localizedCaseInsensitiveContains(search) }
         }
+
         ScrollView([.horizontal, .vertical]) {
             LazyVStack(spacing: 0) {
-                HStack {
+                HStack(spacing: 0) {
                     Text("GRAPH").frame(width: graphWidth, alignment: .leading)
+
                     Text("COMMIT")
+
                     Spacer()
+
                     Text("AUTHOR").frame(width: 110, alignment: .leading)
+
                     Text("REVISION").frame(width: 75)
                 }
-                .font(.caption2.weight(.medium)).foregroundStyle(Palette.muted)
+                .font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                 .padding(.horizontal, 20).padding(.bottom, 12)
+
                 Divider()
+
                 ForEach(rows, id: \.element.id) { index, commit in
                     Button { store.selectedID = commit.id } label: {
                         CommitRow(commit: commit, graph: graphs[index], graphWidth: graphWidth, selected: store.selectedID == commit.id, showsGraph: search.isEmpty)
                     }.buttonStyle(.plain)
                 }
+
                 if store.isLoading {
                     ProgressView("Loading history…").padding(20)
                 } else if let error = store.error {
                     Text(verbatim: error).foregroundStyle(.red).textSelection(.enabled).padding()
+
                     Button("Retry") {
                         Task { await store.reload(at: repository?.root) }
                     }.padding(.bottom)
@@ -78,15 +89,20 @@ private struct HistoryCommitList: View {
                 } else if rows.isEmpty {
                     ContentUnavailableView.search(text: search)
                 }
+
                 if store.hasMore, !search.isEmpty {
                     Text("Search covers loaded commits. Load older commits to search further.")
-                        .font(.caption).foregroundStyle(Palette.muted).padding(.top, 12)
+                        .font(.caption).foregroundStyle(.secondary).padding(.top, 12)
                 }
+
                 if store.hasMore, let root = repository?.root {
                     Button("Load older commits") { Task { await store.loadMore(at: root) } }
                         .disabled(store.isLoading).padding(16)
                 }
-            }.frame(minWidth: max(700, graphWidth + 550))
+            }
+            .containerRelativeFrame(.horizontal) { width, _ in
+                max(width, graphWidth + 550)
+            }
         }
     }
 }
@@ -101,26 +117,27 @@ struct CommitRow: View {
     var body: some View {
         HStack(spacing: 0) {
             CommitGraphLane(graph: graph, showsConnections: showsGraph).frame(width: graphWidth, height: 62)
+
             VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: commit.title).lineLimit(1).font(.callout.weight(.medium))
+
                 HStack {
                     Text(verbatim: commit.date.formatted(.relative(presentation: .named)))
+
                     if !commit.references.isEmpty {
-                        Text(verbatim: commit.references).lineLimit(1).foregroundStyle(Palette.accent)
+                        Text(verbatim: commit.references).lineLimit(1).foregroundStyle(Color.accentColor)
                     }
-                }.font(.caption2).foregroundStyle(Palette.muted)
+                }.font(.caption2).foregroundStyle(.secondary)
             }
+
             Spacer(minLength: 10)
-            Text(verbatim: commit.author).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).frame(width: 110, alignment: .leading)
-            Text(verbatim: String(commit.id.prefix(7))).font(.system(.caption, design: .monospaced)).foregroundStyle(Palette.muted).frame(width: 75)
+
+            Text(verbatim: commit.author).font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(width: 110, alignment: .leading)
+
+            Text(verbatim: String(commit.id.prefix(7))).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary).frame(width: 75)
         }
         .padding(.horizontal, 20)
-        .background(selected ? Palette.accent.opacity(0.08) : .clear)
-        .overlay(alignment: .leading) {
-            if selected {
-                Rectangle().fill(Palette.accent).frame(width: 2)
-            }
-        }
+        .background(selected ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
         .contentShape(Rectangle())
     }
 }
@@ -131,8 +148,9 @@ struct CommitGraphLane: View {
 
     var body: some View {
         Canvas { context, size in
-            let colors = [Palette.accent, Palette.purple, Color.orange, Color.blue, Color.pink]
+            let colors = [Color.teal, Color.purple, Color.orange, Color.blue, Color.pink]
             let middle = size.height / 2
+
             if showsConnections {
                 for (from, to) in graph.passing {
                     var path = Path()
@@ -140,12 +158,14 @@ struct CommitGraphLane: View {
                     path.addCurve(to: CGPoint(x: CGFloat(to * 22 + 10), y: size.height), control1: CGPoint(x: CGFloat(from * 22 + 10), y: middle), control2: CGPoint(x: CGFloat(to * 22 + 10), y: middle))
                     context.stroke(path, with: .color(colors[from % colors.count].opacity(0.7)), lineWidth: 2)
                 }
+
                 for incoming in graph.incoming {
                     var path = Path()
                     path.move(to: CGPoint(x: CGFloat(incoming * 22 + 10), y: 0))
                     path.addLine(to: CGPoint(x: CGFloat(graph.lane * 22 + 10), y: middle))
                     context.stroke(path, with: .color(colors[graph.lane % colors.count]), lineWidth: 2)
                 }
+
                 for outgoing in graph.outgoing {
                     var path = Path()
                     path.move(to: CGPoint(x: CGFloat(graph.lane * 22 + 10), y: middle))
@@ -153,8 +173,9 @@ struct CommitGraphLane: View {
                     context.stroke(path, with: .color(colors[outgoing % colors.count]), lineWidth: 2)
                 }
             }
+
             let node = CGRect(x: CGFloat(graph.lane * 22 + 5), y: middle - 5, width: 10, height: 10)
-            context.fill(Path(ellipseIn: node), with: .color(Palette.background))
+            context.fill(Path(ellipseIn: node), with: .color(Color(nsColor: .windowBackgroundColor)))
             context.stroke(Path(ellipseIn: node), with: .color(colors[graph.lane % colors.count]), lineWidth: 2.5)
         }.accessibilityHidden(true)
     }
@@ -170,45 +191,57 @@ struct CommitDetail: View {
         HSplitView {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("COMMIT DETAILS").font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
+                    Text("COMMIT DETAILS").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+
                     Text(verbatim: commit.title).font(.title3.weight(.semibold))
+
                     Text(verbatim: "\(commit.author) <\(commit.email)>").font(.caption)
-                    Text(commit.date, format: .dateTime.year().month().day().hour().minute()).font(.caption).foregroundStyle(Palette.muted)
-                    Text(verbatim: commit.id).font(.system(.caption, design: .monospaced)).foregroundStyle(Palette.muted)
+
+                    Text(commit.date, format: .dateTime.year().month().day().hour().minute()).font(.caption).foregroundStyle(.secondary)
+
+                    Text(verbatim: commit.id).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+
                     Text(verbatim: commit.message).font(.callout)
+
                     if !commit.references.isEmpty {
-                        Text(verbatim: commit.references).font(.caption).foregroundStyle(Palette.accent)
+                        Text(verbatim: commit.references).font(.caption).foregroundStyle(Color.accentColor)
                     }
                 }.textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(24)
             }.frame(minWidth: 320)
+
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("CHANGED FILES").font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
+                    Text("CHANGED FILES").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+
                     if commit.parents.count > 1 {
-                        Text("Compared with the first parent").font(.caption2).foregroundStyle(Palette.muted)
+                        Text("Compared with the first parent").font(.caption2).foregroundStyle(.secondary)
                     }
+
                     if isLoading {
                         ProgressView("Loading changed files…")
                     } else if let error {
                         Text(verbatim: error).foregroundStyle(.red).textSelection(.enabled)
                     } else if files.isEmpty {
-                        Text("No changed files").foregroundStyle(Palette.muted)
+                        Text("No changed files").foregroundStyle(.secondary)
                     } else {
                         ForEach(files) { file in
                             HStack(alignment: .top) {
-                                Image(systemName: "doc.text").foregroundStyle(Palette.muted)
+                                Image(systemName: "doc.text").foregroundStyle(.secondary)
+
                                 Text(verbatim: file.id).font(.caption).textSelection(.enabled)
+
                                 Spacer()
+
                                 if let additions = file.additions, let deletions = file.deletions {
                                     ChangeCount(additions: additions, deletions: deletions)
                                 } else {
-                                    Text("Binary").font(.caption2).foregroundStyle(Palette.muted)
+                                    Text("Binary").font(.caption2).foregroundStyle(.secondary)
                                 }
                             }
                         }
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(24)
             }.frame(minWidth: 300, idealWidth: 380)
-        }.background(Palette.panel)
+        }
     }
 }

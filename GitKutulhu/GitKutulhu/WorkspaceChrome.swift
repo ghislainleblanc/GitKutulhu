@@ -1,51 +1,53 @@
 import SwiftUI
 
-struct WorkspaceToolbar: View {
+struct WorkspaceToolbar: ToolbarContent {
     @Bindable var store: BranchStore
     let createBranch: () -> Void
 
-    var body: some View {
-        HStack(spacing: 18) {
-            Label { Text(verbatim: "GitKutulhu") } icon: {
-                Image(systemName: "point.3.connected.trianglepath.dotted")
-            }.font(.headline).foregroundStyle(Palette.accent)
+    var body: some ToolbarContent {
+        ToolbarSpacer(.flexible)
 
-            Text(verbatim: store.repository?.root.lastPathComponent ?? "").lineLimit(1)
-
-            Label { Text(verbatim: store.branchLabel) } icon: { Image(systemName: "arrow.triangle.branch") }
-                .foregroundStyle(Palette.accent).lineLimit(1)
-
-            Spacer()
-
-            if store.isBusy {
+        if store.isBusy {
+            ToolbarItem {
                 ProgressView().controlSize(.small)
             }
+        }
 
-            Button(action: store.refresh) { Label("Refresh", systemImage: "arrow.clockwise") }
-                .disabled(store.repository == nil)
+        ToolbarItemGroup {
+            Button("Refresh", systemImage: "arrow.clockwise", action: store.refresh)
+                .help("Refresh")
+                .disabled(store.isBusy || store.repository == nil)
 
-            Button(action: store.fetch) { Label("Fetch", systemImage: "arrow.down.circle") }
-                .help("Fetch remote changes").disabled(store.repository?.remotes.isEmpty != false)
+            Button("Fetch", systemImage: "arrow.down.circle", action: store.fetch)
+                .help("Fetch remote changes")
+                .disabled(store.isBusy || store.repository?.remotes.isEmpty != false)
+        }
 
+        ToolbarSpacer(.fixed)
+
+        ToolbarItemGroup {
             Picker("Remote", selection: $store.selectedRemote) {
                 if store.selectedRemote.isEmpty {
                     Text("No remote").tag("")
                 }
 
                 ForEach(store.repository?.remotes ?? [], id: \.self) { Text(verbatim: $0).tag($0) }
-            }.frame(maxWidth: 140)
+            }
+            .frame(maxWidth: 140)
+            .disabled(store.isBusy || store.selectedRemote.isEmpty)
 
-            Button(action: store.push) { Label("Push branch", systemImage: "arrow.up") }
+            Button("Push branch", systemImage: "arrow.up", action: store.push)
                 .help("Publish the current branch to the selected remote")
-                .disabled(store.repository?.currentBranch == nil || store.selectedRemote.isEmpty)
-
-            Button(action: createBranch) { Label("Branch", systemImage: "arrow.triangle.branch") }
-                .disabled(store.repository == nil)
+                .disabled(store.isBusy || store.repository?.currentBranch == nil || store.selectedRemote.isEmpty)
         }
-        .disabled(store.isBusy)
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 20).frame(height: 58)
-        .background(Palette.panel)
+
+        ToolbarSpacer(.fixed)
+
+        ToolbarItem {
+            Button("Branch", systemImage: "arrow.triangle.branch", action: createBranch)
+                .help("Create branch")
+                .disabled(store.isBusy || store.repository == nil)
+        }
     }
 }
 
@@ -58,15 +60,15 @@ struct RepositorySidebar: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("WORKSPACE").font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
+                    Text("WORKSPACE").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
 
                     Text(verbatim: store.repository?.root.lastPathComponent ?? String(localized: "No repository"))
                         .font(.title3.weight(.semibold))
 
                     if let root = store.repository?.root {
-                        Text(verbatim: root.path).font(.caption).foregroundStyle(Palette.muted).textSelection(.enabled)
+                        Text(verbatim: root.path).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                     } else {
-                        Text("Open a local clone to manage its GitHub branches.").font(.caption).foregroundStyle(Palette.muted)
+                        Text("Open a local clone to manage its GitHub branches.").font(.caption).foregroundStyle(.secondary)
                     }
                 }
 
@@ -78,7 +80,7 @@ struct RepositorySidebar: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
-                        Text("LOCAL BRANCHES").font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
+                        Text("LOCAL BRANCHES").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
 
                         Spacer()
 
@@ -93,16 +95,16 @@ struct RepositorySidebar: View {
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("REMOTE BRANCHES").font(.caption2.weight(.semibold)).foregroundStyle(Palette.muted)
+                    Text("REMOTE BRANCHES").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
 
                     ForEach(store.repository?.branches.filter { $0.remote != nil } ?? []) { branch in
                         RepositoryBranchRow(store: store, branch: branch)
                     }
 
-                    Text("Fetch to update remote branches.").font(.caption).foregroundStyle(Palette.muted)
+                    Text("Fetch to update remote branches.").font(.caption).foregroundStyle(.secondary)
                 }
             }.padding(16)
-        }.background(Palette.panel)
+        }
     }
 }
 
@@ -130,7 +132,7 @@ struct RepositoryBranchRow: View {
                     Text(verbatim: displayName).lineLimit(1).truncationMode(.middle)
 
                     if !branch.upstream.isEmpty {
-                        Text(verbatim: branch.upstream).font(.caption2).foregroundStyle(Palette.muted)
+                        Text(verbatim: branch.upstream).font(.caption2).foregroundStyle(.secondary)
                     }
                 }
 
@@ -140,9 +142,9 @@ struct RepositoryBranchRow: View {
                     Image(systemName: "checkmark").font(.caption2)
                 }
             }
-            .font(.caption).foregroundStyle(isCurrent ? Palette.accent : Palette.muted)
+            .font(.caption).foregroundStyle(isCurrent ? Color.accentColor : .secondary)
             .padding(.vertical, 7).padding(.horizontal, 8)
-            .background(isCurrent ? Palette.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .background(isCurrent ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain).disabled(store.isBusy)
         .help("Check out branch")
@@ -150,7 +152,11 @@ struct RepositoryBranchRow: View {
             Button("Check out branch") { store.checkout(branch) }.disabled(isCurrent || store.isBusy)
 
             if branch.remote == nil {
-                Button("Rename branch") { name = branch.name; showsRename = true }.disabled(store.isBusy)
+                Button("Rename branch") {
+                    name = branch.name
+                    showsRename = true
+                }
+                .disabled(store.isBusy)
 
                 Button("Delete local branch", role: .destructive) { showsDelete = true }.disabled(isCurrent || store.isBusy)
             }
@@ -191,12 +197,12 @@ struct SidebarItem: View {
                 Spacer(minLength: 2)
 
                 if let count {
-                    Text(count, format: .number).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.white.opacity(0.07), in: Capsule())
+                    Text(count, format: .number).font(.caption2).padding(.horizontal, 6).padding(.vertical, 2).background(.quaternary, in: Capsule())
                 }
             }
             .font(.callout).padding(10)
-            .foregroundStyle(selected ? Palette.accent : Palette.text)
-            .background(selected ? Palette.accent.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .foregroundStyle(selected ? Color.accentColor : .primary)
+            .background(selected ? Color.accentColor.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -204,26 +210,25 @@ struct SidebarItem: View {
 }
 
 struct WorkspaceHeader: View {
-    @Binding var section: WorkspaceSection
-    @Binding var search: String
+    @Bindable var session: RepositorySession
 
     var body: some View {
         HStack {
-            Picker("Workspace view", selection: $section) {
+            Picker("Workspace view", selection: $session.section) {
                 ForEach(WorkspaceSection.allCases) { Text($0.title).tag($0) }
             }
-            .pickerStyle(.segmented).labelsHidden().frame(width: 300)
-
-            Spacer()
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
 
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Palette.muted)
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
 
-                TextField("Filter commits or files…", text: $search).textFieldStyle(.plain)
+                TextField("Filter commits or files…", text: $session.search).textFieldStyle(.plain)
             }
-            .padding(8).frame(width: 235).background(Palette.raised, in: RoundedRectangle(cornerRadius: 6))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(width: 235)
+            .background(.quaternary, in: Capsule())
         }
-        .padding(.horizontal, 20).frame(height: 58)
     }
 }
 
@@ -238,7 +243,7 @@ struct BranchSheet: View {
         VStack(alignment: .leading, spacing: 18) {
             Label("Create branch", systemImage: "arrow.triangle.branch").font(.title2.weight(.semibold))
 
-            Text("Create and check out a local branch from the current HEAD. Push to publish it on GitHub.").foregroundStyle(Palette.muted)
+            Text("Create and check out a local branch from the current HEAD. Push to publish it on GitHub.").foregroundStyle(.secondary)
 
             TextField("Branch name", text: $name).onSubmit {
                 if isValid, !isBusy {
@@ -255,9 +260,9 @@ struct BranchSheet: View {
 
                 Button("Cancel", role: .cancel) { dismiss() }.disabled(isBusy).keyboardShortcut(.cancelAction)
 
-                Button("Create branch", action: create).buttonStyle(.borderedProminent).disabled(!isValid || isBusy).keyboardShortcut(.defaultAction)
+                Button("Create branch", action: create).buttonStyle(.glassProminent).disabled(!isValid || isBusy).keyboardShortcut(.defaultAction)
             }
-        }.padding(24).frame(width: 480).tint(Palette.accent)
+        }.padding(24).frame(width: 480)
             .interactiveDismissDisabled(isBusy)
     }
 
@@ -273,19 +278,23 @@ struct WorkspaceStatusBar: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Circle().fill(Palette.accent).frame(width: 6, height: 6)
+            Circle().fill(Color.accentColor).frame(width: 6, height: 6)
 
-            Text(store.isBusy ? LocalizedStringKey("Running Git…") : LocalizedStringKey("Branch management")).foregroundStyle(Palette.muted)
+            Text(store.isBusy ? LocalizedStringKey("Running Git…") : LocalizedStringKey("Branch management"))
 
             Divider().frame(height: 12)
 
-            Label { Text(verbatim: store.branchLabel) } icon: { Image(systemName: "arrow.triangle.branch") }
+            Label { Text(verbatim: store.branchLabel).lineLimit(1).truncationMode(.middle) } icon: { Image(systemName: "arrow.triangle.branch") }
 
             Spacer()
 
             Label("Local repository", systemImage: "internaldrive")
 
-            Text(verbatim: "GitKutulhu 0.1").foregroundStyle(Palette.muted)
-        }.font(.caption2).padding(.horizontal, 18).frame(height: 30).background(Palette.panel)
+            Text(verbatim: "GitKutulhu 0.1")
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .padding()
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
 }
