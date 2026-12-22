@@ -263,10 +263,36 @@ private extension ChangesIntegration {
         }
     }
 
+    static func verifyKeyAvailability(for store: ChangesStore) async {
+        let key = OpenAIKeyStatus()
+        precondition(!store.canGenerateMessage(with: key) && key.warning == nil)
+
+        await key.refresh { false }
+        precondition(!store.canGenerateMessage(with: key) && key.warning != nil && store.canCommit)
+
+        await key.refresh { true }
+        precondition(store.canGenerateMessage(with: key) && key.warning == nil)
+
+        // Removing the key in Settings must win over an older availability check.
+        await key.refresh {
+            await key.refresh { false }
+
+            return true
+        }
+
+        precondition(!store.canGenerateMessage(with: key) && key.warning != nil)
+        precondition(store.canCommit && store.message == "Keep draft")
+
+        await key.refresh { throw CommitMessageError.keychain }
+        precondition(!store.canGenerateMessage(with: key) && key.warning == CommitMessageError.keychain.localizedDescription)
+    }
+
     static func verifyGeneration(_ preview: String, at root: URL) async throws {
         let store = ChangesStore()
         await store.reload(at: root)
         store.message = "Keep draft"
+
+        await verifyKeyAvailability(for: store)
 
         do {
             try await store.generateMessage(for: "outdated preview", at: root) { _ in

@@ -1,5 +1,52 @@
 import Foundation
+import Observation
 import Security
+
+@MainActor
+@Observable
+final class OpenAIKeyStatus {
+    private var state = State.checking
+    private var request = UUID()
+
+    var isAvailable: Bool {
+        state == .available
+    }
+
+    var error: String? {
+        state == .inaccessible ? CommitMessageError.keychain.localizedDescription : nil
+    }
+
+    var warning: String? {
+        guard state == .missing else { return error }
+
+        return String(localized: "Add an OpenAI API key in Settings to generate commit messages.")
+    }
+
+    func refresh() async {
+        await refresh { try await OpenAIKeychain.shared.hasKey() }
+    }
+
+    func refresh(using check: () async throws -> Bool) async {
+        let request = UUID()
+        self.request = request
+
+        let available = try? await check()
+
+        guard self.request == request else { return }
+
+        switch available {
+        case true: state = .available
+        case false: state = .missing
+        case nil: state = .inaccessible
+        }
+    }
+}
+
+private extension OpenAIKeyStatus {
+    enum State {
+        case checking, available, missing, inaccessible
+    }
+}
 
 actor OpenAIKeychain {
     static let shared = OpenAIKeychain()
@@ -187,6 +234,10 @@ private extension OpenAICommitMessage {
 }
 
 extension ChangesStore {
+    func canGenerateMessage(with keyStatus: OpenAIKeyStatus) -> Bool {
+        keyStatus.isAvailable && canPrepareCommit
+    }
+
     func generateMessage(for patch: String, at root: URL, using generate: (String) async throws -> String) async throws {
         let draft = message
         let service = GitBranchService()

@@ -124,10 +124,13 @@ Pull, merge, and rebase actions are not exposed yet.
 
 ### Generate a commit message with OpenAI
 
-Choose **Generate with AI…** in Changes, even before staging files. Enter
-your [OpenAI API key](https://platform.openai.com/api-keys) and choose **Save key**.
-You can also save, replace, or remove the key in **GitKutulhu → Settings…** (⌘,).
-The key is stored in macOS Keychain and shared across repositories in the app.
+Open **GitKutulhu → Settings…** (⌘,) to save, replace, or remove
+your [OpenAI API key](https://platform.openai.com/api-keys). The key is stored
+in macOS Keychain and shared across repositories in the app.
+Without a saved key, Changes shows a warning and disables **Generate with AI…**.
+You can still write a commit message and commit manually.
+
+Once a key is saved, choose **Generate with AI…** in Changes.
 If nothing is staged, choose **Stage all** in the dialog or cancel and stage
 individual files in Changes. Staging alone never sends a request to OpenAI.
 

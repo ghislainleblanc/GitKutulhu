@@ -3353,6 +3353,28 @@
         }
       }
     },
+    "Add an OpenAI API key in Settings to generate commit messages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an OpenAI API key in Settings to generate commit messages."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una clave de API de OpenAI en Ajustes para generar mensajes de commit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une clé API OpenAI dans Réglages pour générer des messages de commit."
+          }
+        }
+      }
+    },
     "OpenAI API key" : {
       "localizations" : {
         "en" : {

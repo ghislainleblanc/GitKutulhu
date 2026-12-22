@@ -17,10 +17,9 @@ struct OpenAISettingsView: View {
     }
 }
 
-struct OpenAIKeyEditor: View {
-    var onReadyChange: (Bool) -> Void = { _ in }
+private struct OpenAIKeyEditor: View {
+    @Environment(OpenAIKeyStatus.self) private var keyStatus
     @State private var input = ""
-    @State private var hasKey = false
     @State private var isBusy = true
     @State private var error: String?
     @State private var confirmRemoval = false
@@ -37,18 +36,18 @@ struct OpenAIKeyEditor: View {
             }
 
             HStack {
-                SecureField(hasKey ? "New API key" : "Enter API key", text: $input)
+                SecureField(keyStatus.isAvailable ? "New API key" : "Enter API key", text: $input)
                     .textFieldStyle(.roundedBorder)
                     .privacySensitive()
 
-                Button(hasKey ? "Replace key" : "Save key") {
+                Button(keyStatus.isAvailable ? "Replace key" : "Save key") {
                     Task { await update(.save) }
                 }
                 .disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
 
             HStack {
-                if hasKey {
+                if keyStatus.isAvailable {
                     Label("Saved in Keychain", systemImage: "checkmark.circle")
 
                     Spacer()
@@ -67,14 +66,14 @@ struct OpenAIKeyEditor: View {
             .font(.caption)
             .foregroundStyle(.secondary)
 
-            if let error {
+            if let error = error ?? keyStatus.error {
                 Text(verbatim: error).font(.callout).foregroundStyle(.red)
             }
         }
         .disabled(isBusy)
-        .task { await update(.load) }
-        .onChange(of: hasKey && !isBusy && input.isEmpty, initial: true) { _, ready in
-            onReadyChange(ready)
+        .task {
+            await keyStatus.refresh()
+            isBusy = false
         }
         .onDisappear { input = "" }
     }
@@ -82,7 +81,7 @@ struct OpenAIKeyEditor: View {
 
 private extension OpenAIKeyEditor {
     enum Action {
-        case load, save, remove
+        case save, remove
     }
 
     func update(_ action: Action) async {
@@ -93,17 +92,14 @@ private extension OpenAIKeyEditor {
 
         do {
             switch action {
-            case .load:
-                hasKey = try await OpenAIKeychain.shared.hasKey()
             case .save:
                 try await OpenAIKeychain.shared.save(input)
-                hasKey = true
-                input = ""
             case .remove:
                 try await OpenAIKeychain.shared.remove()
-                hasKey = false
-                input = ""
             }
+
+            input = ""
+            await keyStatus.refresh()
         } catch {
             self.error = error.localizedDescription
         }

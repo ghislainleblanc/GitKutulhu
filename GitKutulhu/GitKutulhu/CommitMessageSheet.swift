@@ -1,12 +1,27 @@
 import SwiftUI
 
+struct OpenAIKeyWarning: View {
+    @Environment(OpenAIKeyStatus.self) private var keyStatus
+
+    var body: some View {
+        if let warning = keyStatus.warning {
+            Label {
+                Text(verbatim: warning).fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+            .font(.caption)
+        }
+    }
+}
+
 struct CommitMessageSheet: View {
     let store: ChangesStore
     let branches: BranchStore
     let root: URL
     @Environment(\.dismiss) private var dismiss
+    @Environment(OpenAIKeyStatus.self) private var keyStatus
     @State private var patch: String?
-    @State private var keyReady = false
     @State private var generation: Task<Void, Never>?
     @State private var error: String?
 
@@ -40,8 +55,7 @@ struct CommitMessageSheet: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
 
-            OpenAIKeyEditor { keyReady = $0 }
-                .disabled(generation != nil)
+            OpenAIKeyWarning()
 
             if let error {
                 Text(verbatim: error).foregroundStyle(.red)
@@ -78,17 +92,18 @@ struct CommitMessageSheet: View {
                     }
                 } else {
                     Button(store.message.isEmpty ? "Generate" : "Generate and replace") {
-                        guard let patch, generation == nil else { return }
+                        guard keyStatus.isAvailable, let patch, generation == nil else { return }
 
                         generation = Task { await generate(patch) }
                     }
                     .buttonStyle(.glassProminent)
-                    .disabled(!keyReady || patch == nil || generation != nil || branches.isBusy || !store.canPrepareCommit)
+                    .disabled(patch == nil || generation != nil || branches.isBusy || !store.canGenerateMessage(with: keyStatus))
                 }
             }
         }
         .padding(24)
         .frame(width: 560)
+        .task { await keyStatus.refresh() }
         .task(id: store.stagedCount > 0) {
             patch = nil
             error = nil
@@ -126,9 +141,15 @@ private extension CommitMessageSheet {
 
             dismiss()
         } catch {
-            if !Task.isCancelled {
-                self.error = error.localizedDescription
+            guard !Task.isCancelled else { return }
+
+            if let failure = error as? CommitMessageError, failure == .invalidKey || failure == .keychain {
+                await keyStatus.refresh()
+
+                guard keyStatus.isAvailable else { return }
             }
+
+            self.error = error.localizedDescription
         }
     }
 }

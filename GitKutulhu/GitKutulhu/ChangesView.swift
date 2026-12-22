@@ -147,6 +147,8 @@ struct FileChangeRow: View {
 struct CommitComposer: View {
     @Bindable var store: ChangesStore
     let branches: BranchStore
+    @Environment(OpenAIKeyStatus.self) private var keyStatus
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showsGenerator = false
 
     var body: some View {
@@ -168,13 +170,16 @@ struct CommitComposer: View {
 
             Button("Generate with AI…", systemImage: "sparkles") { showsGenerator = true }
                 .buttonStyle(.glass)
-                .disabled(branches.isBusy || !store.canPrepareCommit)
+                .disabled(branches.isBusy || !store.canGenerateMessage(with: keyStatus))
                 .help("Preview staged changes and generate a commit message with OpenAI.")
+                .task(id: scenePhase) { await keyStatus.refresh() }
                 .sheet(isPresented: $showsGenerator) {
                     if let root = store.repositoryRoot {
                         CommitMessageSheet(store: store, branches: branches, root: root)
                     }
                 }
+
+            OpenAIKeyWarning()
 
             Button {
                 let message = store.message
