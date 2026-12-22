@@ -74,8 +74,18 @@ struct HistoryIntegration {
         let store = HistoryStore()
         await store.reload(at: root)
         precondition(store.commits.count == 200 && store.hasMore && !store.isLoading)
+        let selection = store.selectedID
+        try git(["commit", "--allow-empty", "-m", "External change"], at: root)
         await store.loadMore(at: root)
-        precondition(store.commits.count == 207 && !store.hasMore)
+
+        precondition(store.commits.count == 208 && !store.hasMore)
+        precondition(store.commits.first?.title == "External change")
+        precondition(Set(store.commits.map(\.id)).count == store.commits.count)
+        precondition(store.selectedID == selection)
+        precondition(store.page.graphs.count == store.commits.count)
+
+        try await verifyLocalHistory(at: root, service: service)
+
         store.selectedID = initial[0].id
         await store.loadFiles(at: root, commit: initial[0])
         precondition(store.files.count == 2 && !store.isLoadingFiles)
@@ -88,6 +98,30 @@ struct HistoryIntegration {
 }
 
 private extension HistoryIntegration {
+    static func verifyLocalHistory(at root: URL, service: GitBranchService) async throws {
+        let partial = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+        defer { try? FileManager.default.removeItem(at: partial) }
+
+        try git(["config", "uploadpack.allowFilter", "true"], at: root)
+        try git(["clone", "--no-checkout", "--filter=blob:none", "--", root.absoluteString, partial.path], at: root)
+
+        let missing = ["rev-list", "--all", "--objects", "--missing=print"]
+        let before = try git(missing, at: partial)
+        precondition(before.contains("?"))
+
+        let history = try await service.history(at: partial, skip: 0, limit: 300)
+        let initial = history.first { $0.parents.isEmpty }!
+
+        do {
+            _ = try await service.changedFiles(for: initial, at: partial)
+            preconditionFailure("Missing blobs must not be fetched by history")
+        } catch is GitOperationError {}
+
+        let after = try git(missing, at: partial)
+        precondition(before == after)
+    }
+
     @discardableResult
     static func git(_ arguments: [String], at root: URL) throws -> String {
         let process = Process()

@@ -3726,6 +3726,160 @@
           }
         }
       }
+    },
+    "Use a repository URL without credentials or query parameters. Configure authentication with a Git credential helper." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a repository URL without credentials or query parameters. Configure authentication with a Git credential helper."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa una URL de repositorio sin credenciales ni parámetros de consulta. Configura un gestor de credenciales de Git para autenticarte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez une URL de dépôt sans identifiants ni paramètres de requête. Configurez un gestionnaire d’identifiants Git pour vous authentifier."
+          }
+        }
+      }
+    },
+    "The file is now a directory. Refresh and select individual files." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file is now a directory. Refresh and select individual files."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo ahora es una carpeta. Actualiza la lista y selecciona los archivos individualmente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier est maintenant un dossier. Actualisez la liste et sélectionnez les fichiers individuellement."
+          }
+        }
+      }
+    },
+    "The current branch changed. Review the branch before pushing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The current branch changed. Review the branch before pushing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La rama actual ha cambiado. Revisa la rama antes de publicarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La branche active a changé. Vérifiez la branche avant de la pousser."
+          }
+        }
+      }
+    },
+    "The repository root changed. Reopen the repository." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The repository root changed. Reopen the repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La raíz del repositorio ha cambiado. Vuelve a abrir el repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La racine du dépôt a changé. Rouvrez le dépôt."
+          }
+        }
+      }
+    },
+    "The commit result is uncertain. Check repository history before committing again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit result is uncertain. Check repository history before committing again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo confirmar la creación del commit. Revisa el historial del repositorio antes de crear otro commit."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de confirmer la création du commit. Vérifiez l’historique du dépôt avant de créer un autre commit."
+          }
+        }
+      }
+    },
+    "Git did not finish in time. Check the repository state." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git did not finish in time. Check the repository state."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git no terminó a tiempo. Revisa el estado del repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git n’a pas terminé à temps. Vérifiez l’état du dépôt."
+          }
+        }
+      }
+    },
+    "The commit succeeded. The repository could not be refreshed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The commit succeeded. The repository could not be refreshed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se creó el commit. No se pudo actualizar el repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le commit a été créé. Impossible d’actualiser le dépôt."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

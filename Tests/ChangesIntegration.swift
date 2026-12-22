@@ -39,7 +39,7 @@ struct ChangesIntegration {
         try git(["rm", "-f", "--", "oversized.txt"], at: root)
 
         // Paths are NUL-delimited and passed as literal arguments, including pathspec syntax.
-        let paths = ["café\tline\nfile.txt", ":(glob)*.txt", "-option.txt", "[abc].txt", "space name.txt"]
+        let paths = ["café\tline\nfile.txt", ":(glob)*.txt", "-option.txt", "[abc].txt", "space name.txt", "\u{0301}file", "file"]
 
         for path in paths {
             try write("first\nsecond\n", path, at: root)
@@ -49,7 +49,7 @@ struct ChangesIntegration {
         try write("ignored.txt\n", ".gitignore", at: root)
 
         var files = try await service.workingChanges(at: root)
-        precondition(files.count == 6 && !files.contains { $0.path == "ignored.txt" })
+        precondition(files.count == paths.count + 1 && !files.contains { $0.path == "ignored.txt" })
         precondition(Set(files.map(\.path)).isSuperset(of: paths))
 
         for path in paths {
@@ -102,6 +102,13 @@ struct ChangesIntegration {
         precondition(preview.contains("+staged") && !preview.contains("+unstaged"))
         try await verifyGeneration(preview, at: root)
 
+        let diffStore = ChangesStore()
+        await diffStore.reload(at: root)
+        diffStore.selectedID = sides.first { $0.staged }!.id
+        await diffStore.loadDiff()
+        precondition(diffStore.diff.lines.contains("+staged"))
+        precondition(diffStore.diff.rows.contains { $0.after == "staged" })
+
         let rows = GitDiffRow.split(indexDiff)
         precondition(rows.contains { $0.before == "first" && $0.after == "staged" && $0.oldLine == 1 && $0.newLine == 1 })
         precondition(rows.contains { $0.before == "second" && $0.after == "second" && !$0.changed && $0.newLine == 2 })
@@ -149,6 +156,44 @@ struct ChangesIntegration {
         try FileManager.default.removeItem(at: root.appendingPathComponent(".git/hooks/pre-commit"))
         try await service.commit("Changes", at: root)
 
+        // Stage just the deleted file, even when a directory now occupies its path.
+        try FileManager.default.removeItem(at: root.appendingPathComponent(path))
+        try FileManager.default.createDirectory(at: root.appendingPathComponent(path), withIntermediateDirectories: false)
+        try write("local", path + "/private", at: root)
+
+        let deletion = try await service.workingChanges(at: root).first { $0.path == path && $0.status == "D" }!
+        try await service.stage(deletion, at: root)
+
+        let stagedPaths = try git(["diff", "--cached", "--name-only", "-z"], at: root)
+        precondition(stagedPaths == path + "\0")
+        try FileManager.default.removeItem(at: root.appendingPathComponent(path))
+        try git(["restore", "--source=HEAD", "--staged", "--worktree", "--", path], at: root)
+
+        // A successful status can also produce a warning on stderr.
+        let ignore = root.appendingPathComponent(".gitignore")
+        try FileManager.default.removeItem(at: ignore)
+        try FileManager.default.createSymbolicLink(atPath: ignore.path, withDestinationPath: "ignored.txt")
+        let warned = try await service.workingChanges(at: root)
+        precondition(warned.contains { $0.path == ".gitignore" && !$0.staged })
+        precondition(!warned.contains { $0.staged || $0.path.contains("warning") })
+        try FileManager.default.removeItem(at: ignore)
+        try git(["restore", ".gitignore"], at: root)
+
+        // A slow post-commit hook cannot turn an already created commit into a retry.
+        try write("staged", "timeout.txt", at: root)
+        try await service.stage(nil, at: root)
+
+        let hook = root.appendingPathComponent(".git/hooks/post-commit")
+        try write("#!/bin/sh\nsleep 5\n", ".git/hooks/post-commit", at: root)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: hook.path)
+
+        let shortDeadline = GitBranchService(timeout: 1)
+        let start = ContinuousClock.now
+        try await shortDeadline.commit("Commit before hook timeout", at: root)
+        precondition(start.duration(to: .now) < .seconds(4))
+        try check(try git(["log", "-1", "--format=%s"], at: root) == "Commit before hook timeout\n")
+        try FileManager.default.removeItem(at: hook)
+
         // Real conflict status is explicit, with no fabricated staged entry.
         try write("base\n", "conflict.txt", at: root)
         try await service.stage(nil, at: root)
@@ -172,6 +217,21 @@ struct ChangesIntegration {
 
         await expectNoPreview(service, at: root)
 
+        // Simulate a merge starting after the last UI refresh.
+        for bulkStage in [true, false] {
+            do {
+                if bulkStage {
+                    try await service.stage(nil, at: root)
+                } else {
+                    try await service.commit("Unresolved", at: root)
+                }
+
+                preconditionFailure("Unmerged entries must block bulk operations")
+            } catch let error as GitOperationError {
+                precondition(error.localizedDescription == String(localized: "Resolve conflicts in your editor, then stage the resolved files."))
+            }
+        }
+
         let store = ChangesStore()
         await store.reload(at: root)
         precondition(store.hasConflicts && store.stagedCount == 0 && !store.isLoading)
@@ -183,6 +243,11 @@ struct ChangesIntegration {
         precondition(store.files.isEmpty && store.patch.isEmpty && store.message.isEmpty && store.selectedID == nil)
         await store.reload(at: root.appendingPathComponent("missing"))
         precondition(store.error != nil && !store.isLoading)
+
+        try write("resolved\n", "conflict.txt", at: root)
+        try await service.stage(files[0], at: root)
+        let resolved = try await service.workingChanges(at: root)
+        precondition(resolved.allSatisfy { $0.staged && !$0.conflicted })
 
         print("Changes integration checks passed")
     }

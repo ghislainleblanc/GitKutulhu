@@ -10,6 +10,7 @@ struct RepositoryWorkspaceIntegration {
         }
 
         try await verifyDraftAfterStaging()
+        try await verifyRootIdentity()
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("GitKutulhu-workspace-" + UUID().uuidString).resolvingSymlinksInPath()
         let suite = "GitKutulhu-workspace-tests-" + UUID().uuidString
@@ -152,6 +153,59 @@ struct RepositoryWorkspaceIntegration {
 }
 
 private extension RepositoryWorkspaceIntegration {
+    static func verifyRootIdentity() async throws {
+        let parent = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let suite = "GitKutulhu-roots-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: false)
+
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: parent)
+        }
+
+        let inner = parent.appendingPathComponent("nested", isDirectory: true)
+        let sibling = parent.appendingPathComponent("nested\n", isDirectory: true)
+        try git(["init", "--initial-branch=outer"], at: parent)
+        try git(["init", "--initial-branch=inner", inner.path], at: parent)
+        try git(["init", "--initial-branch=sibling", sibling.path], at: parent)
+
+        let store = RepositoryWorkspaceStore(defaults: defaults)
+        // An occupied destination prevents transport even if URL validation regresses.
+        let credentialError = String(localized: "Use a repository URL without credentials or query parameters. Configure authentication with a Git credential helper.")
+
+        for source in ["https://user:dummy@example.invalid/x", "HTTPS://dummy@example.invalid/x", "https://example.invalid/x?token=dummy"] {
+            let success = await store.clone(source, to: parent)
+
+            precondition(!success && store.cloneError == credentialError)
+        }
+
+        await store.open([inner, sibling])
+        precondition(store.repositories.count == 2)
+        precondition(store.selectedRepository?.branches.repository?.currentBranch == "sibling")
+
+        let session = store.repositories[0]
+        try FileManager.default.moveItem(at: inner.appendingPathComponent(".git"), to: parent.appendingPathComponent("saved"))
+        try "local".write(to: inner.appendingPathComponent("data"), atomically: true, encoding: .utf8)
+        session.branches.stage(nil)
+
+        while session.branches.isBusy {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        precondition(session.branches.repository == nil && session.branches.error != nil)
+        try git(["diff", "--cached", "--quiet"], at: parent)
+
+        let restored = RepositoryWorkspaceStore(defaults: defaults)
+        await restored.restore()
+        precondition(restored.repositories[0].branches.repository == nil)
+
+        try FileManager.default.moveItem(at: parent.appendingPathComponent("saved"), to: inner.appendingPathComponent(".git"))
+        await session.branches.load(at: session.root)
+        precondition(session.branches.repository?.currentBranch == "inner")
+    }
+
     static func verifyDraftAfterStaging() async throws {
         let folder = URL(fileURLWithPath: "/private/tmp", isDirectory: true).appendingPathComponent("GitKutulhu-draft-" + UUID().uuidString)
         let suite = "GitKutulhu-draft-" + UUID().uuidString

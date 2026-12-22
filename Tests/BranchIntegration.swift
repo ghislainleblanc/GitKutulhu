@@ -22,12 +22,27 @@ struct BranchIntegration {
         try git(["commit", "-m", "Initial"], at: clone)
 
         let service = GitBranchService()
+        try git(["config", "push.followTags", "true"], at: clone)
+        try git(["tag", "-a", "main", "-m", "Local tag"], at: clone)
+        try git(["branch", "heads/main", "HEAD"], at: clone)
+
+        let ambiguous = try await service.snapshot(at: clone)
+        precondition(ambiguous.currentBranch == "main")
+
         try await service.push("main", to: "origin", at: clone)
+
+        let remoteTags = try git(["tag", "--list"], at: remote)
+        precondition(remoteTags.isEmpty)
+
+        try git(["tag", "-d", "main"], at: clone)
+        try git(["branch", "-d", "heads/main"], at: clone)
+
         var state = try await service.snapshot(at: clone)
         precondition(state.currentBranch == "main")
         precondition(state.branches.contains { $0.name == "main" && $0.upstream == "origin/main" })
 
         try await service.create("feature/real-branch", at: clone)
+        try await expectFailure { try await service.push("main", to: "origin", at: clone) }
         try await service.push("feature/real-branch", to: "origin", at: clone)
         let published = try git(["show-ref", "refs/heads/feature/real-branch"], at: remote)
         precondition(published.contains("refs/heads/feature/real-branch"))
@@ -72,6 +87,21 @@ struct BranchIntegration {
         try await expectFailure { try await service.delete(feature, at: clone) }
         try await expectFailure { try await service.delete(main, at: clone) }
 
+        // The destination tracks a file that the current checkout ignores.
+        try git(["switch", "-c", "with-env"], at: clone)
+        let env = clone.appendingPathComponent(".env")
+        try "incoming".write(to: env, atomically: true, encoding: .utf8)
+        try git(["add", "-f", ".env"], at: clone)
+        try git(["commit", "-m", "Track .env"], at: clone)
+        try await service.checkout(main, at: clone)
+        try ".env\n".write(to: clone.appendingPathComponent(".git/info/exclude"), atomically: true, encoding: .utf8)
+        try "private".write(to: env, atomically: true, encoding: .utf8)
+
+        let withEnv = try await service.snapshot(at: clone).branches.first { $0.name == "with-env" }!
+        try await expectFailure { try await service.checkout(withEnv, at: clone) }
+        let preserved = try String(contentsOf: env, encoding: .utf8)
+        precondition(preserved == "private")
+
         // Another clone advances the remote; ordinary push must reject divergence.
         try git(["clone", remote.path, peer.path], at: folder)
         try git(["config", "user.name", "Integration Test"], at: peer)
@@ -103,6 +133,7 @@ struct BranchIntegration {
 
         state = try await service.snapshot(at: clone)
         precondition(state.currentBranch == nil)
+        try await expectFailure { try await service.push("main", to: "origin", at: clone) }
         try await expectFailure { _ = try await service.snapshot(at: folder) }
 
         if ProcessInfo.processInfo.environment["GITKUTULHU_TEST_GITHUB"] == "1" {

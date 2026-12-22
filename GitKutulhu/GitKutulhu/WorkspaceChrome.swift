@@ -276,6 +276,14 @@ struct BranchSheet: View {
 struct WorkspaceStatusBar: View {
     let store: BranchStore
 
+    private var versionLabel: String {
+        guard let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        else { return "GitKutulhu" }
+
+        return "GitKutulhu \(version) (\(build))"
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             Circle().fill(Color.accentColor).frame(width: 6, height: 6)
@@ -290,7 +298,7 @@ struct WorkspaceStatusBar: View {
 
             Label("Local repository", systemImage: "internaldrive")
 
-            Text(verbatim: "GitKutulhu 0.1")
+            Text(verbatim: versionLabel)
         }
         .font(.caption)
         .foregroundStyle(.secondary)

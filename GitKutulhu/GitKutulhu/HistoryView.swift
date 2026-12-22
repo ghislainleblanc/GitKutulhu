@@ -46,8 +46,8 @@ private struct HistoryCommitList: View {
     let search: String
 
     var body: some View {
-        let graphs = CommitGraph.layout(store.commits)
-        let graphWidth = CGFloat(max(3, graphs.map(\.width).max() ?? 3) * 22 + 24)
+        let graphs = store.page.graphs
+        let graphWidth = CGFloat(max(3, store.page.width) * 22 + 24)
         let rows = store.commits.enumerated().filter { _, commit in
             search.isEmpty || [commit.title, commit.message, commit.author, commit.email, commit.id, commit.references].contains { $0.localizedCaseInsensitiveContains(search) }
         }

@@ -94,7 +94,7 @@ struct ChangesView: View {
                             } else if store.patch.isEmpty {
                                 ContentUnavailableView("No text diff", systemImage: "doc", description: Text("This change has no text patch to display."))
                             } else {
-                                DiffViewer(patch: store.patch, split: split)
+                                DiffViewer(diff: store.diff, split: split)
                             }
                         } else {
                             ContentUnavailableView("Select a changed file", systemImage: "doc.text.magnifyingglass")
@@ -196,21 +196,19 @@ struct CommitComposer: View {
 }
 
 struct DiffViewer: View {
-    let patch: String
+    let diff: GitDiff
     let split: Bool
 
     var body: some View {
         Group {
             if split {
-                let rows = GitDiffRow.split(patch)
-
                 ScrollView {
                     HStack(alignment: .top, spacing: 0) {
-                        DiffColumn(rows: rows, before: true)
+                        DiffColumn(rows: diff.rows, before: true)
 
                         Divider()
 
-                        DiffColumn(rows: rows, before: false)
+                        DiffColumn(rows: diff.rows, before: false)
                     }
                 }
             } else {
@@ -218,7 +216,9 @@ struct DiffViewer: View {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         Text("Unified diff").font(.caption).foregroundStyle(.secondary).padding(12)
 
-                        ForEach(Array(patch.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+                        ForEach(diff.lines.indices, id: \.self) { index in
+                            let line = diff.lines[index]
+
                             DiffCell(text: line, number: nil, color: line.hasPrefix("+") ? .green : line.hasPrefix("-") ? .red : .clear)
                         }
                     }
@@ -240,7 +240,9 @@ private struct DiffColumn: View {
 
             ScrollView(.horizontal) {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    ForEach(rows.indices, id: \.self) { index in
+                        let row = rows[index]
+
                         DiffCell(text: before ? row.before : row.after,
                                  number: before ? row.oldLine : row.newLine,
                                  color: row.changed ? (before ? .red : .green) : .clear)

@@ -34,20 +34,19 @@ final class BranchStore {
         defer { isBusy = false }
 
         do {
-            repository = try await service.snapshot(at: root)
+            repository = try await service.snapshot(atRoot: root)
 
             if let remotes = repository?.remotes, !remotes.contains(selectedRemote) {
                 selectedRemote = remotes.contains("origin") ? "origin" : remotes.first ?? ""
             }
         } catch {
+            repository = nil
             self.error = error.localizedDescription
         }
     }
 
     func refresh() {
-        guard let root = repository?.root else { return }
-
-        perform { try await self.service.snapshot(at: root) }
+        perform()
     }
 
     func create(_ name: String) async -> Bool {
@@ -60,37 +59,39 @@ final class BranchStore {
 
         do {
             try await service.create(name, at: root)
-            repository = try await service.snapshot(at: root)
+            repository = try await service.snapshot(atRoot: root)
+
             return true
         } catch {
             self.error = error.localizedDescription
-            repository = try? await service.snapshot(at: root)
+            repository = try? await service.snapshot(atRoot: root)
+
             return false
         }
     }
 
     func checkout(_ branch: GitBranch) {
-        mutate { root in try await self.service.checkout(branch, at: root) }
+        perform { root in try await self.service.checkout(branch, at: root) }
     }
 
     func rename(_ branch: GitBranch, to name: String) {
-        mutate { root in try await self.service.rename(branch, to: name, at: root) }
+        perform { root in try await self.service.rename(branch, to: name, at: root) }
     }
 
     func delete(_ branch: GitBranch) {
-        mutate { root in try await self.service.delete(branch, at: root) }
+        perform { root in try await self.service.delete(branch, at: root) }
     }
 
     func fetch() {
-        mutate { root in try await self.service.fetch(at: root) }
+        perform { root in try await self.service.fetch(at: root) }
     }
 
     func stage(_ file: GitWorkingFile?) {
-        mutate { root in try await self.service.stage(file, at: root) }
+        perform { root in try await self.service.stage(file, at: root) }
     }
 
     func unstage(_ file: GitWorkingFile) {
-        mutate { root in try await self.service.unstage(file, at: root) }
+        perform { root in try await self.service.unstage(file, at: root) }
     }
 
     func commit(_ message: String) async -> Bool {
@@ -105,16 +106,17 @@ final class BranchStore {
             try await service.commit(message, at: root)
         } catch {
             self.error = error.localizedDescription
-            repository = try? await service.snapshot(at: root)
+            repository = try? await service.snapshot(atRoot: root)
 
             return false
         }
 
         // A refresh failure must not imply the commit failed or invite a duplicate.
         do {
-            repository = try await service.snapshot(at: root)
+            repository = try await service.snapshot(atRoot: root)
         } catch {
-            self.error = error.localizedDescription
+            repository = nil
+            self.error = String(localized: "The commit succeeded. The repository could not be refreshed.")
         }
 
         return true
@@ -125,29 +127,13 @@ final class BranchStore {
 
         let remote = selectedRemote
 
-        mutate { root in try await self.service.push(branch, to: remote, at: root) }
+        perform { root in try await self.service.push(branch, to: remote, at: root) }
     }
 }
 
 private extension BranchStore {
-    func mutate(_ operation: @escaping @MainActor (URL) async throws -> Void) {
-        guard let root = repository?.root else { return }
-
-        perform {
-            do {
-                try await operation(root)
-            } catch {
-                // Failed operations can still update refs (for example a partial fetch).
-                self.repository = try? await self.service.snapshot(at: root)
-                throw error
-            }
-
-            return try await self.service.snapshot(at: root)
-        }
-    }
-
-    func perform(_ operation: @escaping @MainActor () async throws -> GitRepositorySnapshot) {
-        guard !isBusy else { return }
+    func perform(_ operation: (@MainActor (URL) async throws -> Void)? = nil) {
+        guard !isBusy, let root = repository?.root else { return }
 
         error = nil
         isBusy = true
@@ -156,13 +142,21 @@ private extension BranchStore {
             defer { isBusy = false }
 
             do {
-                repository = try await operation()
+                try await operation?(root)
+            } catch {
+                self.error = error.localizedDescription
+            }
+
+            // Even a failed operation can update refs (for example a partial fetch).
+            do {
+                repository = try await service.snapshot(atRoot: root)
 
                 if let remotes = repository?.remotes, !remotes.contains(selectedRemote) {
                     selectedRemote = remotes.contains("origin") ? "origin" : remotes.first ?? ""
                 }
             } catch {
-                self.error = error.localizedDescription
+                repository = nil
+                self.error = self.error ?? error.localizedDescription
             }
         }
     }

@@ -20,6 +20,10 @@ nonisolated struct GitDiffRow: Sendable {
     let changed: Bool
 
     static func split(_ patch: String) -> [GitDiffRow] {
+        split(lines: patch.components(separatedBy: "\n"))
+    }
+
+    static func split(lines: [String]) -> [GitDiffRow] {
         var rows: [GitDiffRow] = []
         var removed: [(String, Int)] = []
         var added: [(String, Int)] = []
@@ -39,13 +43,19 @@ nonisolated struct GitDiffRow: Sendable {
             added = []
         }
 
-        for line in patch.components(separatedBy: "\n") {
+        for line in lines {
             if line.hasPrefix("@@ ") {
                 flush()
 
                 let fields = line.split(separator: " ")
-                oldLine = Int(fields[1].dropFirst().split(separator: ",")[0]) ?? 0
-                newLine = Int(fields[2].dropFirst().split(separator: ",")[0]) ?? 0
+
+                guard fields.count >= 3,
+                      let old = Int(fields[1].dropFirst().prefix { $0 != "," }),
+                      let new = Int(fields[2].dropFirst().prefix { $0 != "," })
+                else { continue }
+
+                oldLine = old
+                newLine = new
                 inHunk = true
                 rows.append(GitDiffRow(before: line, after: line, oldLine: nil, newLine: nil, changed: false))
             } else if inHunk, line.hasPrefix("-") {
@@ -71,11 +81,32 @@ nonisolated struct GitDiffRow: Sendable {
     }
 }
 
+nonisolated struct GitDiff: Sendable {
+    let patch: String
+    let lines: [String]
+    let rows: [GitDiffRow]
+
+    static let empty = GitDiff(patch: "", lines: [], rows: [])
+
+    @concurrent
+    static func prepare(_ patch: String, replacing previous: String) async -> GitDiff? {
+        guard !patch.utf8.elementsEqual(previous.utf8) else { return nil }
+
+        var lines = patch.components(separatedBy: "\n")
+
+        if lines.last == "" {
+            lines.removeLast()
+        }
+
+        return GitDiff(patch: patch, lines: lines, rows: GitDiffRow.split(lines: lines))
+    }
+}
+
 @MainActor
 @Observable
 final class ChangesStore {
     private(set) var files: [GitWorkingFile] = []
-    private(set) var patch = ""
+    private(set) var diff = GitDiff.empty
     private(set) var isLoading = false
     private(set) var isLoadingDiff = false
     private(set) var error: String?
@@ -88,6 +119,10 @@ final class ChangesStore {
     private var displayedID: String?
     private var hasLoaded = false
     private let service = GitBranchService()
+
+    var patch: String {
+        diff.patch
+    }
 
     var repositoryRoot: URL? {
         root
@@ -124,7 +159,7 @@ final class ChangesStore {
         if self.root != root {
             self.root = root
             files = []
-            patch = ""
+            diff = .empty
             selectedID = nil
             message = ""
             diffError = nil
@@ -187,13 +222,14 @@ final class ChangesStore {
     func loadDiff() async {
         let request = UUID()
         diffRequest = request
+
         if diffError != nil {
             diffError = nil
         }
 
         guard let root, let file = selectedFile else {
             if !patch.isEmpty {
-                patch = ""
+                diff = .empty
             }
 
             if isLoadingDiff {
@@ -206,10 +242,7 @@ final class ChangesStore {
         let isChangingFile = displayedID != file.id
 
         if isChangingFile {
-            patch = ""
-        }
-
-        if isChangingFile {
+            diff = .empty
             displayedID = file.id
             isLoadingDiff = true
         }
@@ -219,14 +252,18 @@ final class ChangesStore {
 
             guard diffRequest == request, !Task.isCancelled, selectedID == file.id else { return }
 
-            if self.patch != patch {
-                self.patch = patch
+            let updated = await GitDiff.prepare(patch, replacing: self.patch)
+
+            guard diffRequest == request, !Task.isCancelled, selectedID == file.id else { return }
+
+            if let updated {
+                diff = updated
             }
         } catch {
             guard diffRequest == request, !Task.isCancelled, selectedID == file.id else { return }
 
             if !patch.isEmpty {
-                patch = ""
+                diff = .empty
             }
 
             let description = error.localizedDescription
