@@ -42,13 +42,15 @@ struct RepositoryWorkspaceIntegration {
         let secondSession = store.repositories[1]
         precondition(firstSession.branches.repository?.currentBranch == "main")
         precondition(secondSession.branches.repository?.currentBranch == "other")
+        precondition(store.repositories.allSatisfy { $0.section == .changes })
 
         await firstSession.changes.reload(at: first)
         await secondSession.changes.reload(at: second)
         firstSession.changes.message = "First draft"
         secondSession.changes.message = "Second draft"
         firstSession.search = "first filter"
-        firstSession.section = .changes
+        firstSession.section = .history
+
         await store.open([alias, nested, first])
         precondition(store.repositories.count == 2 && store.selectedID == first)
         precondition(store.repositories[0] === firstSession)
@@ -57,7 +59,7 @@ struct RepositoryWorkspaceIntegration {
 
         store.select(secondSession)
         store.select(firstSession)
-        precondition(firstSession.search == "first filter" && firstSession.section == .changes)
+        precondition(firstSession.search == "first filter" && firstSession.section == .history)
 
         // A separate process must read the saved list and last selected tab.
         defaults.synchronize()
@@ -289,6 +291,7 @@ private extension RepositoryWorkspaceIntegration {
         await store.restore()
         precondition(store.repositories[0].branches.repository?.currentBranch == "main")
         precondition(store.repositories[1].branches.repository?.currentBranch == "other")
+        precondition(store.repositories.allSatisfy { $0.section == .changes })
         precondition(store.repositories.allSatisfy(\.changes.message.isEmpty))
         print("Cross-process repository restoration passed")
     }

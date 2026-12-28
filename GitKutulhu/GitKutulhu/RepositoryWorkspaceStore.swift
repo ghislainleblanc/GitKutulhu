@@ -8,7 +8,7 @@ final class RepositorySession: Identifiable {
     nonisolated let root: URL
     let branches: BranchStore
     let changes = ChangesStore()
-    var section: WorkspaceSection = .history
+    var section: WorkspaceSection = .changes
     var search = ""
 
     nonisolated var id: URL {
