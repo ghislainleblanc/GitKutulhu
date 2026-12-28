@@ -226,10 +226,11 @@ Repository workspace checks cover opening multiple repositories, separate drafts
 duplicate subfolders and symlinks, linked worktrees, missing-folder recovery,
 closing tabs, and restoration from saved preferences in a separate process.
 They also cover cloning populated and empty remotes, opening and restoring the
-cloned tab, preserving existing destinations and symlinks, and retrying failures:
+cloned tab, preserving existing destinations and symlinks, and retrying failures.
+The Debug reset checks use isolated preferences and simulated Keychain operations:
 
 ```sh
-swiftc -swift-version 6 -module-cache-path /tmp/GitKutulhu-workspace-test-cache \
+swiftc -swift-version 6 -D DEBUG -module-cache-path /tmp/GitKutulhu-workspace-test-cache \
   GitKutulhu/GitKutulhu/GitBranchService.swift GitKutulhu/GitKutulhu/GitHistory.swift \
   GitKutulhu/GitKutulhu/GitChanges.swift GitKutulhu/GitKutulhu/BranchStore.swift \
   GitKutulhu/GitKutulhu/WorkspaceModels.swift \

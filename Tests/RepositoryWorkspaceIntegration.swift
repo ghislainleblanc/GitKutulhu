@@ -146,6 +146,13 @@ struct RepositoryWorkspaceIntegration {
         let emptyCloned = await reopened.clone(emptyRemote.path, to: emptyDestination)
         precondition(emptyCloned && reopened.selectedRepository?.branches.repository?.branches.isEmpty == true)
 
+        #if DEBUG
+            try await verifyConfigurationReset(reopened, defaults: defaults, suite: suite)
+
+            let afterReset = try String(contentsOf: destination.appendingPathComponent("file.txt"), encoding: .utf8)
+            precondition(afterReset == contents)
+        #endif
+
         defaults.set(Data("invalid JSON".utf8), forKey: "repositoryWorkspace.v1")
         precondition(RepositoryWorkspaceStore(defaults: defaults).repositories.isEmpty)
         print("Repository workspace integration checks passed")
@@ -153,6 +160,41 @@ struct RepositoryWorkspaceIntegration {
 }
 
 private extension RepositoryWorkspaceIntegration {
+    #if DEBUG
+        static func verifyConfigurationReset(_ store: RepositoryWorkspaceStore, defaults: UserDefaults, suite: String) async throws {
+            let selection = store.selectedID
+            store.selectedRepository?.changes.message = "Draft"
+            defaults.set(true, forKey: "anotherPreference")
+
+            do {
+                try await store.resetConfiguration(domain: suite) {
+                    throw CocoaError(.fileWriteNoPermission)
+                }
+                preconditionFailure("Keychain errors must reach the caller")
+            } catch CocoaError.fileWriteNoPermission {
+                precondition(store.canResetConfiguration)
+                precondition(store.selectedRepository?.changes.message == "Draft")
+                precondition(RepositoryWorkspaceStore(defaults: defaults).selectedID == selection)
+                precondition(defaults.bool(forKey: "anotherPreference"))
+            }
+
+            var removedKey = false
+            store.error = "Open failed"
+            store.cloneError = "Clone failed"
+
+            await store.resetConfiguration(domain: suite) {
+                precondition(store.isBusy && !store.canResetConfiguration)
+                removedKey = true
+            }
+
+            precondition(removedKey && store.canResetConfiguration)
+            precondition(store.repositories.isEmpty && store.selectedID == nil)
+            precondition(store.error == nil && store.cloneError == nil)
+            precondition(defaults.persistentDomain(forName: suite)?.isEmpty != false)
+            precondition(RepositoryWorkspaceStore(defaults: defaults).repositories.isEmpty)
+        }
+    #endif
+
     static func verifyRootIdentity() async throws {
         let parent = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let suite = "GitKutulhu-roots-" + UUID().uuidString

@@ -40,8 +40,38 @@ final class RepositoryWorkspaceStore {
     }
 
     var isBusy: Bool {
-        isOpening || isCloning
+        #if DEBUG
+            if isResetting { return true }
+        #endif
+
+        return isOpening || isCloning
     }
+
+    #if DEBUG
+        private(set) var isResetting = false
+        private(set) var resetID = UUID()
+
+        var canResetConfiguration: Bool {
+            !isBusy && !repositories.contains { $0.branches.isBusy }
+        }
+
+        func resetConfiguration(domain: String, removeKey: () async throws -> Void) async rethrows {
+            guard canResetConfiguration else { return }
+
+            isResetting = true
+            defer { isResetting = false }
+
+            // Leave preferences and drafts intact if Keychain refuses the deletion.
+            try await removeKey()
+
+            defaults.removePersistentDomain(forName: domain)
+            repositories.removeAll()
+            selectedID = nil
+            error = nil
+            cloneError = nil
+            resetID = UUID()
+        }
+    #endif
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
