@@ -140,6 +140,10 @@ final class ChangesStore {
         files.contains(where: \.conflicted)
     }
 
+    var isWorkingTreeClean: Bool {
+        root != nil && hasLoaded && error == nil && files.isEmpty
+    }
+
     var canPrepareCommit: Bool {
         !isLoading && error == nil && !hasConflicts && root != nil
     }
@@ -166,9 +170,6 @@ final class ChangesStore {
             diffRequest = UUID()
             isLoadingDiff = false
             hasLoaded = false
-        }
-
-        if error != nil {
             error = nil
         }
 
@@ -188,6 +189,10 @@ final class ChangesStore {
             let files = try await service.workingChanges(at: root)
 
             guard self.request == request, !Task.isCancelled else { return }
+
+            if error != nil {
+                error = nil
+            }
 
             if self.files != files {
                 self.files = files

@@ -10,6 +10,14 @@ struct ChangesView: View {
         Group {
             if branches.repository == nil {
                 ContentUnavailableView("No repository", systemImage: "folder", description: Text("Open a repository to view and commit changes."))
+            } else if branches.repository?.root != store.repositoryRoot || store.isLoading {
+                ProgressView("Loading changed files…")
+            } else if store.isWorkingTreeClean {
+                CleanWorkingTreeView(message: $store.message)
+                    .disabled(branches.isBusy)
+            } else if store.files.isEmpty, let error = store.error {
+                ContentUnavailableView("Working changes", systemImage: "exclamationmark.triangle", description: Text(verbatim: error))
+                    .textSelection(.enabled)
             } else {
                 HSplitView {
                     VStack(alignment: .leading, spacing: 0) {
@@ -32,10 +40,6 @@ struct ChangesView: View {
                         if store.hasConflicts {
                             Text("Resolve conflicts in your editor, then stage the resolved files.")
                                 .font(.caption).foregroundStyle(.orange).padding()
-                        }
-
-                        if store.files.isEmpty, !store.isLoading, store.error == nil {
-                            ContentUnavailableView("Working tree clean", systemImage: "checkmark.circle", description: Text("No changes to stage or commit."))
                         }
 
                         ScrollView {
@@ -118,6 +122,40 @@ struct ChangesView: View {
             } while !Task.isCancelled
         }
         .task(id: store.selectedID) { await store.loadDiff() }
+    }
+}
+
+private struct CleanWorkingTreeView: View {
+    @Binding var message: String
+    @State private var isDrafting = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        ContentUnavailableView {
+            Label {
+                Text("Working tree clean")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.green)
+            }
+        } description: {
+            Text("No changes to stage or commit.")
+        } actions: {
+            if isDrafting || !message.isEmpty {
+                TextField("Commit summary…", text: $message, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(3 ... 5)
+                    .frame(width: 340)
+                    .focused($isFocused)
+                    .onAppear { isFocused = isDrafting }
+                    .onChange(of: isFocused) { isDrafting = isFocused }
+            } else {
+                Button("Draft commit message", systemImage: "square.and.pencil") { isDrafting = true }
+                    .buttonStyle(.borderless)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

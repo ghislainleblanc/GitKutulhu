@@ -1353,6 +1353,28 @@
         }
       }
     },
+    "Draft commit message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draft commit message"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redactar mensaje de commit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rédiger un message de commit"
+          }
+        }
+      }
+    },
     "Each provider uses a separate Keychain entry for all repositories." : {
       "localizations" : {
         "en" : {

@@ -20,22 +20,29 @@ struct ChangesIntegration {
         await expectNoPreview(service, at: root)
 
         let composer = ChangesStore()
+        precondition(!composer.isWorkingTreeClean)
         await composer.reload(at: root)
+        precondition(composer.isWorkingTreeClean)
         precondition(composer.canPrepareCommit && !composer.canStageAll && !composer.canCommit)
 
         try write(String(repeating: "é", count: 50000) + "\n", "large.txt", at: root)
         await composer.reload(at: root)
         composer.message = "Draft"
+        precondition(!composer.isWorkingTreeClean)
         precondition(composer.canPrepareCommit && composer.canStageAll && !composer.canCommit)
 
         try await service.stage(nil, at: root)
         await composer.reload(at: root)
+        precondition(!composer.isWorkingTreeClean)
         precondition(composer.canPrepareCommit && !composer.canStageAll && composer.canCommit)
         composer.message = ""
         precondition(composer.canPrepareCommit && !composer.canCommit)
 
         try await verifyLargePreview(service, composer: composer, at: root)
         try git(["rm", "-f", "--", "large.txt"], at: root)
+        await composer.reload(at: root)
+        precondition(composer.isWorkingTreeClean && composer.message == "Large change")
+        precondition(composer.selectedFile == nil && composer.patch.isEmpty)
 
         // Paths are NUL-delimited and passed as literal arguments, including pathspec syntax.
         let paths = ["café\tline\nfile.txt", ":(glob)*.txt", "-option.txt", "[abc].txt", "space name.txt", "\u{0301}file", "file"]
@@ -239,9 +246,10 @@ struct ChangesIntegration {
         await store.reload(at: root)
         precondition(store.message == "Keep draft")
         await store.reload(at: nil)
+        precondition(!store.isWorkingTreeClean)
         precondition(store.files.isEmpty && store.patch.isEmpty && store.message.isEmpty && store.selectedID == nil)
         await store.reload(at: root.appendingPathComponent("missing"))
-        precondition(store.error != nil && !store.isLoading)
+        precondition(store.error != nil && !store.isLoading && !store.isWorkingTreeClean)
 
         try write("resolved\n", "conflict.txt", at: root)
         try await service.stage(files[0], at: root)
