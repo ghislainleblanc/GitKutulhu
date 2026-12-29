@@ -2135,24 +2135,46 @@
         }
       }
     },
-    "Preview staged changes and generate a commit message with %@." : {
+    "Choose an AI provider and preview staged changes before generating a commit message." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview staged changes and generate a commit message with %@."
+            "value" : "Choose an AI provider and preview staged changes before generating a commit message."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisar los cambios preparados y generar un mensaje de commit con %@."
+            "value" : "Elige un proveedor de IA y revisa los cambios preparados antes de generar un mensaje de commit."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifier les modifications indexées et générer un message de commit avec %@."
+            "value" : "Choisissez un fournisseur d’IA et vérifiez les modifications indexées avant de générer un message de commit."
+          }
+        }
+      }
+    },
+    "Default provider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default provider"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proveedor predeterminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fournisseur par défaut"
           }
         }
       }

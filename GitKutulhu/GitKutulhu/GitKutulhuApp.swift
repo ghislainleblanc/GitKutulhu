@@ -3,12 +3,12 @@ import SwiftUI
 @main
 struct GitKutulhuApp: App {
     @State private var repositories = RepositoryWorkspaceStore()
-    @State private var keyStatus = CommitMessageSettings()
+    @State private var settings = CommitMessageSettings()
 
     var body: some Scene {
         WindowGroup {
             ContentView(repositories: repositories)
-                .environment(keyStatus)
+                .environment(settings)
             #if DEBUG
                 .id(repositories.resetID)
                 .disabled(repositories.isResetting)
@@ -27,7 +27,7 @@ struct GitKutulhuApp: App {
 
         Settings {
             CommitMessageSettingsView()
-                .environment(keyStatus)
+                .environment(settings)
             #if DEBUG
                 .id(repositories.resetID)
                 .disabled(repositories.isResetting)
@@ -58,10 +58,11 @@ struct GitKutulhuApp: App {
                         }
                     }
 
-                    keyStatus = CommitMessageSettings()
-                    await keyStatus.refresh()
+                    settings = CommitMessageSettings()
                 } catch {
-                    await keyStatus.refresh()
+                    for provider in CommitMessageProvider.allCases {
+                        await settings.keyStatus(for: provider).refresh()
+                    }
 
                     let failure = NSAlert()
                     failure.messageText = String(localized: "Could not reset settings.")

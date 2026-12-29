@@ -265,8 +265,7 @@ private struct FileChangeRow: View {
 struct CommitComposer: View {
     @Bindable var store: ChangesStore
     let branches: BranchStore
-    @Environment(CommitMessageSettings.self) private var keyStatus
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(CommitMessageSettings.self) private var settings
     @State private var showsGenerator = false
 
     var body: some View {
@@ -288,16 +287,13 @@ struct CommitComposer: View {
 
             Button("Generate with AI…", systemImage: "sparkles") { showsGenerator = true }
                 .buttonStyle(.glass)
-                .disabled(branches.isBusy || !store.canGenerateMessage(with: keyStatus))
-                .help("Preview staged changes and generate a commit message with \(keyStatus.provider.rawValue).")
-                .task(id: scenePhase) { await keyStatus.refresh() }
+                .disabled(branches.isBusy || !store.canPrepareCommit)
+                .help("Choose an AI provider and preview staged changes before generating a commit message.")
                 .sheet(isPresented: $showsGenerator) {
                     if let root = store.repositoryRoot {
-                        CommitMessageSheet(store: store, branches: branches, root: root)
+                        CommitMessageSheet(store: store, branches: branches, root: root, provider: settings.defaultProvider)
                     }
                 }
-
-            CommitMessageKeyWarning()
 
             Button {
                 let message = store.message

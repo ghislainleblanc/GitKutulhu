@@ -134,14 +134,15 @@ Pull, merge, and rebase actions are not exposed yet.
 Open **GitKutulhu → Settings…** (⌘,) and select **OpenAI** (the default) or
 **Anthropic**. Save an [OpenAI API key](https://platform.openai.com/api-keys)
 or a [workspace-scoped Anthropic API key](https://platform.claude.com/keys/api-keys)
-for the selected provider. The choice applies to all repositories. Each provider
+for the selected provider. This sets the default for new dialogs. Each provider
 has a separate key in macOS Keychain. Switching providers keeps both saved keys.
 You can replace or remove the selected provider’s key in Settings.
 
-Without a key for the selected provider, Changes shows a warning and disables
-**Generate with AI…**. You can still write a commit message and commit manually.
+In Changes, choose **Generate with AI…** and select **OpenAI** or **Anthropic**
+for this message. Switching providers here keeps the preview open and leaves
+your default unchanged. If the selected provider has no saved key, choose
+another provider or add its key in Settings. You can always commit manually.
 
-Once a key is saved, choose **Generate with AI…** in Changes.
 If nothing is staged, choose **Stage all** in the dialog or cancel and stage
 individual files in Changes. Staging alone never sends a request.
 

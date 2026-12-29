@@ -398,28 +398,34 @@ private extension ChangesIntegration {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        let key = CommitMessageSettings(defaults: defaults)
-        precondition(key.provider == .openAI)
+        let settings = CommitMessageSettings(defaults: defaults)
+        let openAI = settings.keyStatus(for: .openAI)
+        let key = settings.keyStatus(for: .anthropic)
+        precondition(settings.defaultProvider == .openAI)
         precondition(!store.canGenerateMessage(with: key) && key.warning == nil)
 
-        await key.refresh { false }
-        precondition(!store.canGenerateMessage(with: key) && key.warning != nil && store.canCommit)
+        // A missing default key must not block the preview or the other provider.
+        await openAI.refresh { false }
+        precondition(store.canPrepareCommit && !store.canGenerateMessage(with: openAI) && store.canCommit)
 
         await key.refresh { true }
         precondition(store.canGenerateMessage(with: key) && key.warning == nil)
+        precondition(CommitMessageSettings(defaults: defaults).defaultProvider == .openAI)
 
-        // A late availability result for the previous provider must be ignored.
-        await key.refresh {
-            key.provider = .anthropic
+        // Independent selections must keep the right status even when checks finish out of order.
+        await openAI.refresh {
+            await key.refresh { false }
 
             return true
         }
 
-        precondition(!store.canGenerateMessage(with: key) && key.warning == nil)
-        precondition(CommitMessageSettings(defaults: defaults).provider == .anthropic)
+        precondition(store.canGenerateMessage(with: openAI) && openAI.warning == nil)
+        precondition(!store.canGenerateMessage(with: key) && key.warning?.contains("Anthropic") == true)
 
-        await key.refresh { false }
-        precondition(key.warning?.contains("Anthropic") == true)
+        settings.defaultProvider = .anthropic
+        precondition(CommitMessageSettings(defaults: defaults).defaultProvider == .anthropic)
+        precondition(settings.keyStatus(for: settings.defaultProvider) === key)
+        precondition(store.canGenerateMessage(with: openAI))
 
         await key.refresh { true }
         precondition(store.canGenerateMessage(with: key))

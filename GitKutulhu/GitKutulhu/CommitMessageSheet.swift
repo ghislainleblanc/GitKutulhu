@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct CommitMessageKeyWarning: View {
-    @Environment(CommitMessageSettings.self) private var keyStatus
+private struct CommitMessageKeyWarning: View {
+    let keyStatus: CommitMessageKeyStatus
 
     var body: some View {
         if let warning = keyStatus.warning {
@@ -20,15 +20,20 @@ struct CommitMessageSheet: View {
     let branches: BranchStore
     let root: URL
     @Environment(\.dismiss) private var dismiss
-    @Environment(CommitMessageSettings.self) private var keyStatus
+    @Environment(CommitMessageSettings.self) private var settings
+    @State var provider: CommitMessageProvider
     @State private var patch: String?
     @State private var generation: Task<Void, Never>?
-    @State private var error: String?
+    @State private var previewError: String?
+    @State private var generationError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("Generate commit message", systemImage: "sparkles")
                 .font(.title2.weight(.semibold))
+
+            CommitMessageProviderPicker(title: "Provider", selection: $provider)
+                .disabled(generation != nil)
 
             if store.stagedCount == 0 {
                 if store.files.isEmpty {
@@ -41,20 +46,20 @@ struct CommitMessageSheet: View {
             } else if let patch {
                 let size = Int64(patch.utf8.count).formatted(.byteCount(style: .binary))
 
-                Text("\(keyStatus.provider.rawValue) will receive the staged diff below (\(size)). Check it for secrets before sending. API charges may apply.")
+                Text("\(provider.rawValue) will receive the staged diff below (\(size)). Check it for secrets before sending. API charges may apply.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 StagedDiffPreview(patch: patch)
                     .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 240)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
-            } else if error == nil {
+            } else if previewError == nil {
                 ProgressView().frame(maxWidth: .infinity)
             }
 
-            CommitMessageKeyWarning()
+            CommitMessageKeyWarning(keyStatus: keyStatus)
 
-            if let error {
+            if let error = previewError ?? generationError {
                 Text(verbatim: error).foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -91,8 +96,7 @@ struct CommitMessageSheet: View {
                     Button(store.message.isEmpty ? "Generate" : "Generate and replace") {
                         guard keyStatus.isAvailable, let patch, generation == nil else { return }
 
-                        let provider = keyStatus.provider
-                        generation = Task { await generate(patch, with: provider) }
+                        generation = Task { [provider] in await generate(patch, with: provider) }
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(patch == nil || generation != nil || branches.isBusy || !store.canGenerateMessage(with: keyStatus))
@@ -101,10 +105,12 @@ struct CommitMessageSheet: View {
         }
         .padding(24)
         .frame(width: 560)
-        .task { await keyStatus.refresh() }
+        .task(id: provider) { [keyStatus] in await keyStatus.refresh() }
+        .onChange(of: provider) { generationError = nil }
         .task(id: store.stagedCount > 0) {
             patch = nil
-            error = nil
+            previewError = nil
+            generationError = nil
 
             guard store.stagedCount > 0 else { return }
 
@@ -117,12 +123,8 @@ struct CommitMessageSheet: View {
             } catch {
                 guard !Task.isCancelled else { return }
 
-                self.error = error.localizedDescription
+                previewError = error.localizedDescription
             }
-        }
-        .onChange(of: keyStatus.provider) {
-            generation?.cancel()
-            dismiss()
         }
         .onDisappear { generation?.cancel() }
     }
@@ -157,8 +159,12 @@ private struct StagedDiffPreview: NSViewRepresentable {
 }
 
 private extension CommitMessageSheet {
+    var keyStatus: CommitMessageKeyStatus {
+        settings.keyStatus(for: provider)
+    }
+
     func generate(_ patch: String, with provider: CommitMessageProvider) async {
-        error = nil
+        generationError = nil
 
         defer { generation = nil }
 
@@ -177,7 +183,7 @@ private extension CommitMessageSheet {
                 guard keyStatus.isAvailable else { return }
             }
 
-            self.error = error.localizedDescription
+            generationError = error.localizedDescription
         }
     }
 }

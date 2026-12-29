@@ -7,22 +7,37 @@ import Security
 final class CommitMessageSettings {
     private static let providerKey = "commitMessageProvider"
     private let defaults: UserDefaults
-    private var state = State.checking
-    private var request = UUID()
+    private let openAI = CommitMessageKeyStatus(provider: .openAI)
+    private let anthropic = CommitMessageKeyStatus(provider: .anthropic)
 
-    var provider: CommitMessageProvider {
+    var defaultProvider: CommitMessageProvider {
         didSet {
-            guard provider != oldValue else { return }
-
-            request = UUID()
-            state = .checking
-            defaults.set(provider.rawValue, forKey: Self.providerKey)
+            defaults.set(defaultProvider.rawValue, forKey: Self.providerKey)
         }
     }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        provider = defaults.string(forKey: Self.providerKey).flatMap(CommitMessageProvider.init) ?? .openAI
+        defaultProvider = defaults.string(forKey: Self.providerKey).flatMap(CommitMessageProvider.init) ?? .openAI
+    }
+
+    func keyStatus(for provider: CommitMessageProvider) -> CommitMessageKeyStatus {
+        switch provider {
+        case .openAI: openAI
+        case .anthropic: anthropic
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class CommitMessageKeyStatus {
+    let provider: CommitMessageProvider
+    private var state = State.checking
+    private var request = UUID()
+
+    init(provider: CommitMessageProvider) {
+        self.provider = provider
     }
 
     var isAvailable: Bool {
@@ -59,7 +74,7 @@ final class CommitMessageSettings {
     }
 }
 
-private extension CommitMessageSettings {
+private extension CommitMessageKeyStatus {
     enum State {
         case checking, available, missing, inaccessible
     }
@@ -317,7 +332,7 @@ private extension CommitMessageProvider {
 }
 
 extension ChangesStore {
-    func canGenerateMessage(with keyStatus: CommitMessageSettings) -> Bool {
+    func canGenerateMessage(with keyStatus: CommitMessageKeyStatus) -> Bool {
         keyStatus.isAvailable && canPrepareCommit
     }
 

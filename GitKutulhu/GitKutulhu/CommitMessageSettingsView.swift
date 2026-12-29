@@ -1,10 +1,10 @@
 import SwiftUI
 
 struct CommitMessageSettingsView: View {
-    @Environment(CommitMessageSettings.self) private var keyStatus
+    @Environment(CommitMessageSettings.self) private var settings
 
     var body: some View {
-        @Bindable var settings = keyStatus
+        @Bindable var settings = settings
 
         VStack(alignment: .leading, spacing: 16) {
             Label("AI commit messages", systemImage: "sparkles")
@@ -14,24 +14,32 @@ struct CommitMessageSettingsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Picker("Provider", selection: $settings.provider) {
-                ForEach(CommitMessageProvider.allCases, id: \.self) { provider in
-                    Text(verbatim: provider.rawValue).tag(provider)
-                }
-            }
-            .pickerStyle(.segmented)
+            CommitMessageProviderPicker(title: "Default provider", selection: $settings.defaultProvider)
 
-            CommitMessageKeyEditor(provider: settings.provider)
-                .id(settings.provider)
+            CommitMessageKeyEditor(keyStatus: settings.keyStatus(for: settings.defaultProvider))
+                .id(settings.defaultProvider)
         }
         .padding(24)
         .frame(width: 480)
     }
 }
 
+struct CommitMessageProviderPicker: View {
+    let title: LocalizedStringKey
+    @Binding var selection: CommitMessageProvider
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(CommitMessageProvider.allCases, id: \.self) { provider in
+                Text(verbatim: provider.rawValue).tag(provider)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
 private struct CommitMessageKeyEditor: View {
-    let provider: CommitMessageProvider
-    @Environment(CommitMessageSettings.self) private var keyStatus
+    let keyStatus: CommitMessageKeyStatus
     @State private var input = ""
     @State private var isBusy = true
     @State private var error: String?
@@ -93,6 +101,10 @@ private struct CommitMessageKeyEditor: View {
 }
 
 private extension CommitMessageKeyEditor {
+    var provider: CommitMessageProvider {
+        keyStatus.provider
+    }
+
     enum Action {
         case save, remove
     }
