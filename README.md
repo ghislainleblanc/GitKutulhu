@@ -104,8 +104,14 @@ file metadata appear in Git's patch output; renames appear as deleted/added path
 
 - **Stage file** stages that file's current contents or deletion. **Stage all**
   stages all non-ignored changes in the repository, including filtered-out files.
-- **Unstage file** removes the file from the index without changing its working
-  copy. This also works before the initial commit.
+- Uncheck a staged file or right-click it and choose **Unstage file**.
+  **Unstage all** clears the staging area, including filtered-out files.
+  Both actions keep working files intact, even before the initial commit.
+- To discard unstaged edits to a tracked file, click its undo arrow or
+  right-click and choose **Reset file**. **Reset all** includes tracked
+  files hidden by filters. Confirming permanently discards unstaged changes
+  and restores deleted files from the index. Staged edits and untracked files
+  are preserved. To discard a staged edit as well, unstage it first.
 - Enter a summary and choose **Commit staged changes** to create a local commit
   containing only the index. Unstaged edits are preserved. Git's configured
   identity, hooks, and signing settings apply; failures show Git's diagnostics
@@ -119,7 +125,8 @@ share the busy state with branch controls to prevent overlapping app mutations
 in the same repository.
 
 Unresolved files are marked `U`. Resolve them in an external editor and stage
-each resolved file; commits and **Stage all** are disabled while conflicts remain.
+each resolved file. Commits, **Stage all**, unstaging and resetting are disabled
+while conflicts remain.
 Pull, merge, and rebase actions are not exposed yet.
 
 ### Generate a commit message with OpenAI or Anthropic
@@ -215,7 +222,8 @@ swiftc -swift-version 6 -module-cache-path /tmp/GitKutulhu-module-cache \
 
 Changes integration checks cover initial commits, ignored files, literal
 Unicode/tab/newline/glob-like paths, staged and unstaged patches, split hunk
-alignment, partial staging, unstaging without changing working files, binary
+alignment, partial staging, bulk unstaging, single-file and bulk resets,
+stale reset confirmations, binary
 files, deletions, renames, hook failures, conflict status, and store reset/errors.
 They also check staged previews and draft generation with simulated replies,
 without an API key or network connection.

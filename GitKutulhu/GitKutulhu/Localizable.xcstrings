@@ -133,75 +133,6 @@
         }
       }
     },
-    "Add commit graph and branch lanes" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add commit graph and branch lanes"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir el gráfico de commits y los carriles de ramas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter le graphe des commits et les couloirs de branches"
-          }
-        }
-      }
-    },
-    "Add commit graph and refine branch navigation" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add commit graph and refine branch navigation"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir el gráfico de commits y mejorar la navegación de ramas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter le graphe des commits et améliorer la navigation des branches"
-          }
-        }
-      }
-    },
-    "Add syntax highlighting to diffs" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add syntax highlighting to diffs"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Añadir resaltado de sintaxis a las diferencias"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajouter la coloration syntaxique aux différences"
-          }
-        }
-      }
-    },
     "After" : {
       "localizations" : {
         "en" : {
@@ -418,29 +349,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nom de la branche"
-          }
-        }
-      }
-    },
-    "Build repository workspace layout" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Build repository workspace layout"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear el diseño del espacio del repositorio"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer la disposition de l’espace du dépôt"
           }
         }
       }
@@ -1061,48 +969,24 @@
         }
       }
     },
-    "Could not reset settings." : {
-      "extractionState" : "stale",
+    "Could not reset these changes safely. Refresh and review the files." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not reset settings."
+            "value" : "Could not reset these changes safely. Refresh and review the files."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudieron restablecer los ajustes."
+            "value" : "No se pudieron descartar los cambios de forma segura. Actualiza la vista y revisa los archivos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de réinitialiser les réglages."
-          }
-        }
-      }
-    },
-    "Create and check out a branch in the demo workspace." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create and check out a branch in the demo workspace."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crea y activa una rama en el espacio de demostración."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créez et activez une branche dans l’espace de démonstration."
+            "value" : "Impossible d’annuler ces modifications en toute sécurité. Actualisez la vue et vérifiez les fichiers."
           }
         }
       }
@@ -1151,52 +1035,6 @@
         }
       }
     },
-    "Create the initial workspace" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create the initial workspace"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crear el espacio de trabajo inicial"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer l’espace de travail initial"
-          }
-        }
-      }
-    },
-    "Debug" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Debug"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depuración"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Débogage"
-          }
-        }
-      }
-    },
     "Delete local branch" : {
       "localizations" : {
         "en" : {
@@ -1237,52 +1075,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Supprimer la branche locale ?"
-          }
-        }
-      }
-    },
-    "Demo commit created" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo commit created"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit de demostración creado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit de démonstration créé"
-          }
-        }
-      }
-    },
-    "Demo workspace" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Demo workspace"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espacio de demostración"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Espace de démonstration"
           }
         }
       }
@@ -1683,29 +1475,6 @@
         }
       }
     },
-    "Generate message · Demo AI" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Generate message · Demo AI"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Generar mensaje · IA de demostración"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Générer un message · IA de démonstration"
-          }
-        }
-      }
-    },
     "Generate with AI…" : {
       "localizations" : {
         "en" : {
@@ -1882,52 +1651,6 @@
         }
       }
     },
-    "Illustrative file summary" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Illustrative file summary"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resumen ilustrativo de archivos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résumé illustratif des fichiers"
-          }
-        }
-      }
-    },
-    "Integrate" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrate"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intégrer"
-          }
-        }
-      }
-    },
     "Load older commits" : {
       "localizations" : {
         "en" : {
@@ -2016,29 +1739,6 @@
         }
       }
     },
-    "Local preview" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local preview"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vista previa local"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aperçu local"
-          }
-        }
-      }
-    },
     "Local repository" : {
       "localizations" : {
         "en" : {
@@ -2057,75 +1757,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dépôt local"
-          }
-        }
-      }
-    },
-    "Local repository · Demo" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Local repository · Demo"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repositorio local · Demostración"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dépôt local · Démonstration"
-          }
-        }
-      }
-    },
-    "Merge branch feature/diff-viewer" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge branch feature/diff-viewer"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fusionar la rama feature/diff-viewer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fusionner la branche feature/diff-viewer"
-          }
-        }
-      }
-    },
-    "Merge into current branch" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Merge into current branch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fusionar en la rama actual"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fusionner dans la branche actuelle"
           }
         }
       }
@@ -2460,29 +2091,6 @@
         }
       }
     },
-    "Open one or more local repositories to get started." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open one or more local repositories to get started."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre uno o más repositorios locales para empezar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez un ou plusieurs dépôts locaux pour commencer."
-          }
-        }
-      }
-    },
     "Open repositories" : {
       "localizations" : {
         "en" : {
@@ -2523,29 +2131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir un dépôt"
-          }
-        }
-      }
-    },
-    "Preview only. No repository is modified." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preview only. No repository is modified."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Solo vista previa. No se modifica ningún repositorio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aperçu uniquement. Aucun dépôt n’est modifié."
           }
         }
       }
@@ -2616,52 +2201,6 @@
         }
       }
     },
-    "Pull" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pull"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tirer"
-          }
-        }
-      }
-    },
-    "Push" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Push"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pousser"
-          }
-        }
-      }
-    },
     "Push branch" : {
       "localizations" : {
         "en" : {
@@ -2684,29 +2223,6 @@
         }
       }
     },
-    "Rebase current branch" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebase current branch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebasar la rama actual"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rebaser la branche actuelle"
-          }
-        }
-      }
-    },
     "Reconnect the drive or restore the folder, then retry." : {
       "localizations" : {
         "en" : {
@@ -2725,29 +2241,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reconnectez le disque ou restaurez le dossier, puis réessayez."
-          }
-        }
-      }
-    },
-    "Refine sidebar spacing and selection" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refine sidebar spacing and selection"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mejorar el espaciado y la selección de la barra lateral"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Améliorer l’espacement et la sélection de la barre latérale"
           }
         }
       }
@@ -2814,29 +2307,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "BRANCHES DISTANTES"
-          }
-        }
-      }
-    },
-    "REMOTES" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "REMOTES"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "REMOTOS"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "DÉPÔTS DISTANTS"
           }
         }
       }
@@ -3039,71 +2509,112 @@
         }
       }
     },
-    "Reset all GitKutulhu settings?" : {
-      "extractionState" : "stale",
+    "Reset" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reset all GitKutulhu settings?"
+            "value" : "Reset"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Restablecer todos los ajustes de GitKutulhu?"
+            "value" : "Descartar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réinitialiser tous les réglages de GitKutulhu ?"
+            "value" : "Rétablir"
           }
         }
       }
     },
-    "Reset All Settings" : {
-      "extractionState" : "stale",
+    "Reset all unstaged changes to tracked files" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reset All Settings"
+            "value" : "Reset all unstaged changes to tracked files"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restablecer todos los ajustes"
+            "value" : "Descartar todos los cambios sin preparar en archivos bajo seguimiento"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réinitialiser tous les réglages"
+            "value" : "Annuler toutes les modifications non indexées des fichiers suivis"
           }
         }
       }
     },
-    "Reset All Settings…" : {
-      "extractionState" : "stale",
+    "Reset all" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reset All Settings…"
+            "value" : "Reset all"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Restablecer todos los ajustes…"
+            "value" : "Descartar todo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réinitialiser tous les réglages…"
+            "value" : "Tout rétablir"
+          }
+        }
+      }
+    },
+    "Reset file" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset file"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar cambios del archivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rétablir le fichier"
+          }
+        }
+      }
+    },
+    "Reset unstaged changes?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset unstaged changes?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Descartar los cambios sin preparar?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler les modifications non indexées ?"
           }
         }
       }
@@ -3126,29 +2637,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Résolvez les conflits dans votre éditeur, puis indexez les fichiers résolus."
-          }
-        }
-      }
-    },
-    "Result" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Result"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resultado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Résultat"
           }
         }
       }
@@ -3215,29 +2703,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Git en cours…"
-          }
-        }
-      }
-    },
-    "Sample commit from the demo repository." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sample commit from the demo repository."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Commit de ejemplo del repositorio de demostración."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exemple de commit du dépôt de démonstration."
           }
         }
       }
@@ -3326,29 +2791,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sélectionnez un fichier modifié"
-          }
-        }
-      }
-    },
-    "Set up app theme and typography" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set up app theme and typography"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurar el tema y la tipografía de la aplicación"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configurer le thème et la typographie de l’application"
           }
         }
       }
@@ -3481,29 +2923,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifications indexées"
-          }
-        }
-      }
-    },
-    "Support side-by-side file comparison" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support side-by-side file comparison"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permitir la comparación de archivos en paralelo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Permettre la comparaison des fichiers côte à côte"
           }
         }
       }
@@ -3772,52 +3191,6 @@
         }
       }
     },
-    "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI and Anthropic API keys from Keychain for both Debug and Release builds. Repository files and staged changes are preserved." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI and Anthropic API keys from Keychain for both Debug and Release builds. Repository files and staged changes are preserved."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se cerrarán todas las pestañas, se descartarán los borradores de commit, se borrarán las preferencias y se eliminarán del llavero las claves de API de OpenAI y Anthropic para las versiones Debug y Release. Se conservarán los archivos de los repositorios y los cambios preparados."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cette action ferme tous les onglets, supprime les brouillons de commit, efface les préférences et retire les clés API OpenAI et Anthropic du trousseau pour les versions Debug et Release. Les fichiers des dépôts et les changements indexés sont conservés."
-          }
-        }
-      }
-    },
-    "This is a UI preview. Connect a repository to enable Git operations." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This is a UI preview. Connect a repository to enable Git operations."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta es una vista previa de la interfaz. Conecta un repositorio para activar las operaciones Git."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ceci est un aperçu de l’interface. Connectez un dépôt pour activer les opérations Git."
-          }
-        }
-      }
-    },
     "Unified" : {
       "localizations" : {
         "en" : {
@@ -3862,6 +3235,28 @@
         }
       }
     },
+    "Unstage all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstage all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirar todo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout désindexer"
+          }
+        }
+      }
+    },
     "Unstage file" : {
       "localizations" : {
         "en" : {
@@ -3902,6 +3297,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifications non indexées"
+          }
+        }
+      }
+    },
+    "Unstaged changes to “%@” will be permanently discarded. Staged changes will be kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstaged changes to “%@” will be permanently discarded. Staged changes will be kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perderán definitivamente los cambios sin preparar de «%@». Se conservarán los cambios preparados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications non indexées de « %@ » seront définitivement perdues. Les modifications indexées seront conservées."
+          }
+        }
+      }
+    },
+    "Unstaged changes to %@ tracked files will be permanently discarded, including files hidden by filters. Staged changes and untracked files will be kept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unstaged changes to %@ tracked files will be permanently discarded, including files hidden by filters. Staged changes and untracked files will be kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se perderán definitivamente los cambios sin preparar de %@ archivos bajo seguimiento, incluidos los que ocultan los filtros. Se conservarán los cambios preparados y los archivos sin seguimiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications non indexées de %@ fichiers suivis seront définitivement perdues, y compris celles des fichiers masqués par les filtres. Les modifications indexées et les fichiers non suivis seront conservés."
           }
         }
       }
@@ -4012,75 +3451,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vue de l’espace de travail"
-          }
-        }
-      }
-    },
-    "You" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tú"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous"
-          }
-        }
-      }
-    },
-    "Your staged changes have been committed in this preview." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your staged changes have been committed in this preview."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tus cambios preparados se han confirmado en esta vista previa."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos modifications indexées ont été validées dans cet aperçu."
-          }
-        }
-      }
-    },
-    "Your workflow, in focus." : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your workflow, in focus."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu trabajo, con claridad."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre travail, en toute clarté."
           }
         }
       }

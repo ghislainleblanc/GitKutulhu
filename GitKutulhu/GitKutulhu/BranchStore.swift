@@ -90,8 +90,27 @@ final class BranchStore {
         perform { root in try await self.service.stage(file, at: root) }
     }
 
-    func unstage(_ file: GitWorkingFile) {
+    func unstage(_ file: GitWorkingFile?) {
         perform { root in try await self.service.unstage(file, at: root) }
+    }
+
+    func prepareReset(_ files: [GitWorkingFile]) async -> GitReset? {
+        guard !isBusy, let root = repository?.root else { return nil }
+
+        isBusy = true
+        defer { isBusy = false }
+
+        do {
+            return try await service.prepareReset(files, at: root)
+        } catch {
+            self.error = error.localizedDescription
+
+            return nil
+        }
+    }
+
+    func reset(_ reset: GitReset) {
+        perform { root in try await self.service.reset(reset, at: root) }
     }
 
     func commit(_ message: String) async -> Bool {

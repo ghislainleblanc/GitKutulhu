@@ -80,6 +80,12 @@ struct ChangesIntegration {
         try check(try String(contentsOf: root.appendingPathComponent(paths[0]), encoding: .utf8) == "changed after staging\n")
         files = try await service.workingChanges(at: root)
         precondition(!files.contains { $0.path == paths[0] && $0.staged })
+
+        try await service.unstage(nil, at: root)
+        await composer.reload(at: root)
+        precondition(!composer.canUnstageAll && composer.files.allSatisfy { !$0.staged && !$0.canReset })
+        try check(try String(contentsOf: root.appendingPathComponent(paths[1]), encoding: .utf8) == "first\nsecond\n")
+
         try await service.stage(nil, at: root)
         try await service.commit("Initial commit\n\nBody with $(literal) and `text`", at: root)
 
@@ -88,6 +94,8 @@ struct ChangesIntegration {
 
         let afterInitial = try await service.workingChanges(at: root)
         precondition(afterInitial.isEmpty)
+
+        try await verifyReset(service, paths: paths, at: root)
 
         let path = "space name.txt"
         try write("staged\nsecond\n", path, at: root)
@@ -168,6 +176,13 @@ struct ChangesIntegration {
         try write("local", path + "/private", at: root)
 
         let deletion = try await service.workingChanges(at: root).first { $0.path == path && $0.status == "D" }!
+
+        do {
+            _ = try await service.prepareReset([deletion], at: root)
+            preconditionFailure("Reset must not replace a directory with a tracked file")
+        } catch is GitOperationError {}
+
+        try check(try String(contentsOf: root.appendingPathComponent(path + "/private"), encoding: .utf8) == "local")
         try await service.stage(deletion, at: root)
 
         let stagedPaths = try git(["diff", "--cached", "--name-only", "-z"], at: root)
@@ -220,6 +235,17 @@ struct ChangesIntegration {
 
         files = try await service.workingChanges(at: root)
         precondition(files.count == 1 && files[0].conflicted && !files[0].staged)
+        precondition(!files[0].canReset)
+
+        do {
+            try await service.unstage(nil, at: root)
+            preconditionFailure("Unstage all must not clear conflicts")
+        } catch is GitOperationError {}
+
+        do {
+            _ = try await service.prepareReset(files, at: root)
+            preconditionFailure("Reset must not discard conflict resolutions")
+        } catch is GitOperationError {}
 
         await expectNoPreview(service, at: root)
 
@@ -261,6 +287,62 @@ struct ChangesIntegration {
 }
 
 private extension ChangesIntegration {
+    static func verifyReset(_ service: GitBranchService, paths: [String], at root: URL) async throws {
+        let store = ChangesStore()
+        let literal = paths[1]
+        let deleted = paths[0]
+        let untracked = "keep.txt"
+        let head = try git(["rev-parse", "HEAD"], at: root)
+
+        try write("index\n", literal, at: root)
+        try await service.stage(nil, at: root)
+        try write("working\n", literal, at: root)
+        try FileManager.default.removeItem(at: root.appendingPathComponent(deleted))
+        try write("keep\n", untracked, at: root)
+        await store.reload(at: root)
+        store.message = "Keep draft"
+        precondition(store.canUnstageAll && store.files.filter(\.canReset).count == 2)
+
+        let edit = store.files.first { $0.path == literal && !$0.staged }!
+        let stale = try await service.prepareReset([edit], at: root)
+        try write("new edit\n", literal, at: root)
+
+        do {
+            try await service.reset(stale, at: root)
+            preconditionFailure("A confirmation must not discard a later edit")
+        } catch is GitOperationError {}
+
+        try check(try String(contentsOf: root.appendingPathComponent(literal), encoding: .utf8) == "new edit\n")
+
+        let single = try await service.prepareReset([edit], at: root)
+        try await service.reset(single, at: root)
+        try check(try String(contentsOf: root.appendingPathComponent(literal), encoding: .utf8) == "index\n")
+        try check(try git(["show", ":" + literal], at: root) == "index\n")
+        precondition(!FileManager.default.fileExists(atPath: root.appendingPathComponent(deleted).path))
+
+        try await service.stage(nil, at: root)
+        try write("newer\n", literal, at: root)
+        try await service.unstage(nil, at: root)
+        await store.reload(at: root)
+        precondition(!store.canUnstageAll && store.message == "Keep draft")
+        try check(try git(["diff", "--cached"], at: root).isEmpty)
+        try check(try String(contentsOf: root.appendingPathComponent(literal), encoding: .utf8) == "newer\n")
+
+        let bulk = try await service.prepareReset(store.files.filter(\.canReset), at: root)
+        try write("later\n", paths[2], at: root)
+        try await service.reset(bulk, at: root)
+
+        for path in [deleted, literal] {
+            try check(try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8) == git(["show", "HEAD:" + path], at: root))
+        }
+
+        try check(try String(contentsOf: root.appendingPathComponent(paths[2]), encoding: .utf8) == "later\n")
+        try check(try String(contentsOf: root.appendingPathComponent(untracked), encoding: .utf8) == "keep\n")
+        try check(try git(["rev-parse", "HEAD"], at: root) == head)
+        try FileManager.default.removeItem(at: root.appendingPathComponent(untracked))
+        try git(["restore", "--", paths[2]], at: root)
+    }
+
     static func verifyLargePreview(_ service: GitBranchService, composer: ChangesStore, at root: URL) async throws {
         let initial = try await service.stagedDiff(at: root)
         let limit = GitBranchService.stagedDiffByteLimit

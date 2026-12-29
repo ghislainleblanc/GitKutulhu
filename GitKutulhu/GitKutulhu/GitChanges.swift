@@ -10,6 +10,10 @@ nonisolated struct GitWorkingFile: Identifiable, Sendable, Equatable {
     var id: String {
         (staged ? "index:" : "worktree:") + path
     }
+
+    var canReset: Bool {
+        !staged && !conflicted && ["M", "D", "T"].contains(status)
+    }
 }
 
 nonisolated struct GitDiffRow: Sendable {
@@ -150,6 +154,10 @@ final class ChangesStore {
 
     var canStageAll: Bool {
         canPrepareCommit && files.contains { !$0.staged }
+    }
+
+    var canUnstageAll: Bool {
+        canPrepareCommit && stagedCount > 0
     }
 
     var canCommit: Bool {

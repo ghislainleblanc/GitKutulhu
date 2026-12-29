@@ -23,6 +23,20 @@ nonisolated struct GitOperationError: LocalizedError {
     let errorDescription: String?
 }
 
+/// A confirmation applies only to these paths and versions of the index and working files.
+nonisolated struct GitReset: Sendable, Equatable {
+    let root: URL
+    let files: [GitWorkingFile]
+    fileprivate let index: Data
+    fileprivate let versions: [FileVersion?]
+
+    fileprivate struct FileVersion: Equatable, Sendable {
+        let inode: ino_t
+        let seconds: time_t
+        let nanoseconds: Int
+    }
+}
+
 /// Runs Git away from the main actor. Arguments never pass through a shell.
 actor GitBranchService {
     static let stagedDiffByteLimit = 1024 * 1024
@@ -211,17 +225,43 @@ actor GitBranchService {
         }
     }
 
-    func unstage(_ file: GitWorkingFile, at root: URL) throws {
+    func unstage(_ file: GitWorkingFile?, at root: URL) throws {
         try requireRoot(root)
+        try requireResolvedIndex(at: root)
 
-        let head = try head(at: root)
+        // Path-limited reset uses an empty tree before the first commit and never moves HEAD.
+        try run(["--literal-pathspecs", "reset", "--quiet", "--", file?.path ?? "."], at: root)
+    }
 
-        if head.isEmpty {
-            // An unborn branch has no tree to reset to. Preserve the working file.
-            try run(["--literal-pathspecs", "rm", "--cached", "-f", "--", file.path], at: root)
-        } else {
-            try run(["--literal-pathspecs", "reset", "--quiet", "HEAD", "--", file.path], at: root)
-        }
+    func prepareReset(_ files: [GitWorkingFile], at root: URL) throws -> GitReset {
+        try requireRoot(root)
+        try requireResolvedIndex(at: root)
+
+        guard !files.isEmpty, files.allSatisfy(\.canReset) else { throw invalidReset }
+
+        let current = try workingChanges(at: root)
+        let candidates = Dictionary(current.filter(\.canReset).map { (Data($0.path.utf8), $0.status) }, uniquingKeysWith: { _, _ in "" })
+        let paths = files.map(\.path)
+
+        guard files.allSatisfy({ candidates[Data($0.path.utf8)] == $0.status }) else { throw invalidReset }
+
+        let index = try run(["--literal-pathspecs", "ls-files", "--stage", "-z", "--"] + paths, at: root)
+        let entries = index.utf8.split(separator: 0)
+
+        // Reject gitlinks and directory pathspecs, which could include unconfirmed children.
+        guard entries.count == paths.count, entries.allSatisfy({
+            $0.starts(with: "100".utf8) || $0.starts(with: "120000 ".utf8)
+        }) else { throw invalidReset }
+
+        let versions = try files.map { try resetVersion(of: $0, at: root) }
+
+        return GitReset(root: root, files: files, index: Data(index.utf8), versions: versions)
+    }
+
+    func reset(_ reset: GitReset, at root: URL) throws {
+        guard reset.root == root, try prepareReset(reset.files, at: root) == reset else { throw invalidReset }
+
+        try run(["--literal-pathspecs", "restore", "--worktree", "--no-recurse-submodules", "--"] + reset.files.map(\.path), at: root)
     }
 
     func commit(_ message: String, at root: URL) throws {
@@ -313,6 +353,35 @@ actor GitBranchService {
 private extension GitBranchService {
     enum Mode {
         case discover, local, clone, network
+    }
+
+    var invalidReset: GitOperationError {
+        GitOperationError(errorDescription: String(localized: "Could not reset these changes safely. Refresh and review the files."))
+    }
+
+    func resetVersion(of file: GitWorkingFile, at root: URL) throws -> GitReset.FileVersion? {
+        // Restoring a deletion must never replace an intervening symlink, file or directory.
+        let components = file.path.utf8.split(separator: UInt8(ascii: "/"))
+        var path = root.path
+        var info = stat()
+
+        for (offset, component) in components.enumerated() {
+            path += "/" + String(decoding: component, as: UTF8.self)
+
+            guard lstat(path, &info) == 0 else {
+                if errno == ENOENT, file.status == "D" { return nil }
+
+                throw invalidReset
+            }
+
+            if offset < components.count - 1, info.st_mode & S_IFMT != S_IFDIR {
+                throw invalidReset
+            }
+        }
+
+        guard file.status != "D", [S_IFREG, S_IFLNK].contains(info.st_mode & S_IFMT) else { throw invalidReset }
+
+        return GitReset.FileVersion(inode: info.st_ino, seconds: info.st_ctimespec.tv_sec, nanoseconds: info.st_ctimespec.tv_nsec)
     }
 
     func readSnapshot(at root: URL) throws -> GitRepositorySnapshot {

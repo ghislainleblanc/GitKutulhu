@@ -21,45 +21,7 @@ struct ChangesView: View {
             } else {
                 HSplitView {
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack {
-                            Text("Working changes").font(.headline)
-
-                            Spacer()
-
-                            Button("Stage all") { branches.stage(nil) }
-                                .buttonStyle(.borderless).font(.caption)
-                                .disabled(branches.isBusy || !store.canStageAll)
-                        }.padding(16)
-
-                        Divider()
-
-                        if let error = store.error {
-                            Text(verbatim: error).foregroundStyle(.red).textSelection(.enabled).padding()
-                        }
-
-                        if store.hasConflicts {
-                            Text("Resolve conflicts in your editor, then stage the resolved files.")
-                                .font(.caption).foregroundStyle(.orange).padding()
-                        }
-
-                        ScrollView {
-                            LazyVStack(alignment: .leading, spacing: 4) {
-                                ForEach([false, true], id: \.self) { staged in
-                                    Text(staged ? "Staged changes" : "Unstaged changes")
-                                        .font(.caption.weight(.semibold)).foregroundStyle(.secondary).padding(8)
-
-                                    ForEach(store.files.filter { $0.staged == staged && (search.isEmpty || $0.path.localizedCaseInsensitiveContains(search)) }) { file in
-                                        FileChangeRow(file: file, selected: store.selectedID == file.id, disabled: branches.isBusy || store.isLoading || store.error != nil, select: { store.selectedID = file.id }, toggle: {
-                                            if file.staged {
-                                                branches.unstage(file)
-                                            } else {
-                                                branches.stage(file)
-                                            }
-                                        })
-                                    }
-                                }
-                            }.padding(8)
-                        }
+                        FileChangeList(branches: branches, store: store, search: search)
 
                         Divider()
 
@@ -165,17 +127,113 @@ private struct CleanWorkingTreeView: View {
     }
 }
 
-struct FileChangeRow: View {
+private struct FileChangeList: View {
+    let branches: BranchStore
+    let store: ChangesStore
+    let search: String
+    @State private var pendingReset: GitReset?
+
+    var body: some View {
+        HStack {
+            Text("Working changes").font(.headline)
+
+            Spacer()
+
+            Button("Reset all") { requestReset(store.files.filter(\.canReset)) }
+                .buttonStyle(.borderless).font(.caption)
+                .disabled(branches.isBusy || !store.canPrepareCommit || !store.files.contains(where: \.canReset))
+                .help("Reset all unstaged changes to tracked files")
+        }
+        .padding(16)
+        .alert("Reset unstaged changes?", isPresented: Binding(get: { pendingReset != nil }, set: {
+            if !$0 {
+                pendingReset = nil
+            }
+        }), presenting: pendingReset) { reset in
+            Button("Cancel", role: .cancel) {}
+
+            Button("Reset", role: .destructive) { branches.reset(reset) }
+        } message: { reset in
+            if reset.files.count == 1, let file = reset.files.first {
+                Text("Unstaged changes to “\(file.path)” will be permanently discarded. Staged changes will be kept.")
+            } else {
+                Text("Unstaged changes to \(reset.files.count.formatted()) tracked files will be permanently discarded, including files hidden by filters. Staged changes and untracked files will be kept.")
+            }
+        }
+
+        Divider()
+
+        if let error = store.error {
+            Text(verbatim: error).foregroundStyle(.red).textSelection(.enabled).padding()
+        }
+
+        if store.hasConflicts {
+            Text("Resolve conflicts in your editor, then stage the resolved files.")
+                .font(.caption).foregroundStyle(.orange).padding()
+        }
+
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 4) {
+                ForEach([false, true], id: \.self) { staged in
+                    HStack {
+                        Text(staged ? "Staged changes" : "Unstaged changes")
+                            .fontWeight(.semibold).foregroundStyle(.secondary)
+
+                        Spacer()
+
+                        if staged {
+                            Button("Unstage all") { branches.unstage(nil) }
+                                .disabled(branches.isBusy || !store.canUnstageAll)
+                        } else {
+                            Button("Stage all") { branches.stage(nil) }
+                                .disabled(branches.isBusy || !store.canStageAll)
+                        }
+                    }
+                    .buttonStyle(.borderless).font(.caption).padding(8)
+
+                    ForEach(store.files.filter { $0.staged == staged && (search.isEmpty || $0.path.localizedCaseInsensitiveContains(search)) }) { file in
+                        FileChangeRow(file: file, selected: store.selectedID == file.id,
+                                      disabled: branches.isBusy || store.isLoading || store.error != nil,
+                                      hasConflicts: store.hasConflicts,
+                                      select: { store.selectedID = file.id },
+                                      toggle: {
+                                          if file.staged {
+                                              branches.unstage(file)
+                                          } else {
+                                              branches.stage(file)
+                                          }
+                                      },
+                                      reset: { requestReset([file]) })
+                    }
+                }
+            }.padding(8)
+        }
+    }
+}
+
+private extension FileChangeList {
+    func requestReset(_ files: [GitWorkingFile]) {
+        Task { pendingReset = await branches.prepareReset(files) }
+    }
+}
+
+private struct FileChangeRow: View {
     let file: GitWorkingFile
     let selected: Bool
     let disabled: Bool
+    let hasConflicts: Bool
     let select: () -> Void
     let toggle: () -> Void
+    let reset: () -> Void
+
+    var toggleDisabled: Bool {
+        disabled || (file.staged && hasConflicts)
+    }
 
     var body: some View {
         HStack(spacing: 10) {
             Button(action: toggle) { Image(systemName: file.staged ? "checkmark.square.fill" : "square").foregroundStyle(file.staged ? Color.accentColor : .secondary) }
-                .buttonStyle(.plain).disabled(disabled)
+                .buttonStyle(.plain).disabled(toggleDisabled)
                 .help(file.staged ? "Unstage file" : "Stage file").accessibilityLabel(file.staged ? "Unstage file" : "Stage file")
 
             Button(action: select) {
@@ -183,6 +241,22 @@ struct FileChangeRow: View {
             }.buttonStyle(.plain)
 
             Text(verbatim: file.status).font(.caption2.bold()).foregroundStyle(file.conflicted ? .orange : Color.accentColor)
+
+            if file.canReset {
+                Button("Reset file", systemImage: "arrow.uturn.backward", action: reset)
+                    .labelStyle(.iconOnly).buttonStyle(.borderless)
+                    .help("Reset file")
+                    .disabled(disabled || hasConflicts)
+            }
+        }
+        .contextMenu {
+            Button(file.staged ? "Unstage file" : "Stage file", action: toggle)
+                .disabled(toggleDisabled)
+
+            if file.canReset {
+                Button("Reset file", role: .destructive, action: reset)
+                    .disabled(disabled || hasConflicts)
+            }
         }
         .padding(10).background(selected ? Color.accentColor.opacity(0.09) : .clear, in: RoundedRectangle(cornerRadius: 6))
     }
