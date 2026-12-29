@@ -9,7 +9,9 @@ struct WorkspaceToolbar: ToolbarContent {
 
         if store.isBusy {
             ToolbarItem {
-                ProgressView().controlSize(.small)
+                ProgressView()
+                    .controlSize(.small)
+                    .padding(10)
             }
         }
 
