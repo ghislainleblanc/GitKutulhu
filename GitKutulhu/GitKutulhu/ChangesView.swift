@@ -148,7 +148,13 @@ private struct CleanWorkingTreeView: View {
                     .lineLimit(3 ... 5)
                     .frame(width: 340)
                     .focused($isFocused)
-                    .onAppear { isFocused = isDrafting }
+                    .task {
+                        guard isDrafting else { return }
+
+                        // Wait for the new field to join the window's focus chain.
+                        await Task.yield()
+                        isFocused = true
+                    }
                     .onChange(of: isFocused) { isDrafting = isFocused }
             } else {
                 Button("Draft commit message", systemImage: "square.and.pencil") { isDrafting = true }
