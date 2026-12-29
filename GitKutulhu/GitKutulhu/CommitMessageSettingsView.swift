@@ -1,24 +1,37 @@
 import SwiftUI
 
-struct OpenAISettingsView: View {
+struct CommitMessageSettingsView: View {
+    @Environment(CommitMessageSettings.self) private var keyStatus
+
     var body: some View {
+        @Bindable var settings = keyStatus
+
         VStack(alignment: .leading, spacing: 16) {
             Label("AI commit messages", systemImage: "sparkles")
                 .font(.title2.weight(.semibold))
 
-            Text("Generate editable commit messages from staged changes with OpenAI. API usage is billed separately from ChatGPT.")
+            Text("Generate editable commit messages from staged changes. API usage is billed separately from chat subscriptions.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            OpenAIKeyEditor()
+            Picker("Provider", selection: $settings.provider) {
+                ForEach(CommitMessageProvider.allCases, id: \.self) { provider in
+                    Text(verbatim: provider.rawValue).tag(provider)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            CommitMessageKeyEditor(provider: settings.provider)
+                .id(settings.provider)
         }
         .padding(24)
         .frame(width: 480)
     }
 }
 
-private struct OpenAIKeyEditor: View {
-    @Environment(OpenAIKeyStatus.self) private var keyStatus
+private struct CommitMessageKeyEditor: View {
+    let provider: CommitMessageProvider
+    @Environment(CommitMessageSettings.self) private var keyStatus
     @State private var input = ""
     @State private var isBusy = true
     @State private var error: String?
@@ -27,11 +40,11 @@ private struct OpenAIKeyEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("OpenAI API key").font(.headline)
+                Text("\(provider.rawValue) API key").font(.headline)
 
                 Spacer()
 
-                Link("Get an API key", destination: URL(string: "https://platform.openai.com/api-keys")!)
+                Link("Get an API key", destination: provider.apiKeyURL)
                     .font(.callout)
             }
 
@@ -54,13 +67,13 @@ private struct OpenAIKeyEditor: View {
 
                     Button("Remove key", role: .destructive) { confirmRemoval = true }
                         .buttonStyle(.link)
-                        .confirmationDialog("Remove the OpenAI API key from Keychain?", isPresented: $confirmRemoval, titleVisibility: .visible) {
+                        .confirmationDialog("Remove the \(provider.rawValue) API key from Keychain?", isPresented: $confirmRemoval, titleVisibility: .visible) {
                             Button("Remove key", role: .destructive) {
                                 Task { await update(.remove) }
                             }
                         }
                 } else {
-                    Text("Your key is saved in macOS Keychain for all repositories.")
+                    Text("Each provider uses a separate Keychain entry for all repositories.")
                 }
             }
             .font(.caption)
@@ -79,7 +92,7 @@ private struct OpenAIKeyEditor: View {
     }
 }
 
-private extension OpenAIKeyEditor {
+private extension CommitMessageKeyEditor {
     enum Action {
         case save, remove
     }
@@ -93,9 +106,9 @@ private extension OpenAIKeyEditor {
         do {
             switch action {
             case .save:
-                try await OpenAIKeychain.shared.save(input)
+                try await provider.keychain.save(input)
             case .remove:
-                try await OpenAIKeychain.shared.remove()
+                try await provider.keychain.remove()
             }
 
             input = ""

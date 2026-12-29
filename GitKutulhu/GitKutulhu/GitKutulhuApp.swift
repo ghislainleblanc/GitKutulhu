@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct GitKutulhuApp: App {
     @State private var repositories = RepositoryWorkspaceStore()
-    @State private var keyStatus = OpenAIKeyStatus()
+    @State private var keyStatus = CommitMessageSettings()
 
     var body: some Scene {
         WindowGroup {
@@ -26,7 +26,7 @@ struct GitKutulhuApp: App {
         #endif
 
         Settings {
-            OpenAISettingsView()
+            CommitMessageSettingsView()
                 .environment(keyStatus)
             #if DEBUG
                 .id(repositories.resetID)
@@ -44,7 +44,7 @@ struct GitKutulhuApp: App {
             let alert = NSAlert()
             alert.alertStyle = .warning
             alert.messageText = String(localized: "Reset all GitKutulhu settings?")
-            alert.informativeText = String(localized: "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI API key from Keychain for both Debug and Release builds. Repository files and staged changes are preserved.")
+            alert.informativeText = String(localized: "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI and Anthropic API keys from Keychain for both Debug and Release builds. Repository files and staged changes are preserved.")
             alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\r"
             alert.addButton(withTitle: String(localized: "Reset All Settings")).hasDestructiveAction = true
 
@@ -53,10 +53,16 @@ struct GitKutulhuApp: App {
             Task {
                 do {
                     try await repositories.resetConfiguration(domain: domain) {
-                        try await OpenAIKeychain.shared.remove()
+                        for provider in CommitMessageProvider.allCases {
+                            try await provider.keychain.remove()
+                        }
                     }
+
+                    keyStatus = CommitMessageSettings()
                     await keyStatus.refresh()
                 } catch {
+                    await keyStatus.refresh()
+
                     let failure = NSAlert()
                     failure.messageText = String(localized: "Could not reset settings.")
                     failure.informativeText = error.localizedDescription

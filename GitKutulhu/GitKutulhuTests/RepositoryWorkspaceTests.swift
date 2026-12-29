@@ -62,19 +62,19 @@ final class RepositoryWorkspaceTests {
         first.changes.message = "Work in progress"
         first.branches.selectedRemote = "backup"
         first.search = "bug"
-        first.section = .changes
+        first.section = .history
 
         store.select(second)
         #expect(store.selectedRepository?.changes.message == "")
         #expect(second.branches.selectedRemote.isEmpty)
         #expect(second.search.isEmpty)
-        #expect(second.section == .history)
+        #expect(second.section == .changes)
 
         store.select(first)
         #expect(store.selectedRepository?.changes.message == "Work in progress")
         #expect(first.branches.selectedRemote == "backup")
         #expect(first.search == "bug")
-        #expect(first.section == .changes)
+        #expect(first.section == .history)
 
         store.select(second)
 
@@ -85,7 +85,7 @@ final class RepositoryWorkspaceTests {
         #expect(restoredFirst.changes.message.isEmpty)
         #expect(restoredFirst.branches.selectedRemote.isEmpty)
         #expect(restoredFirst.search.isEmpty)
-        #expect(restoredFirst.section == .history)
+        #expect(restoredFirst.section == .changes)
     }
 }
 

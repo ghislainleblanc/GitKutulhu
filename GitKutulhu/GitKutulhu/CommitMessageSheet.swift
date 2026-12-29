@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct OpenAIKeyWarning: View {
-    @Environment(OpenAIKeyStatus.self) private var keyStatus
+struct CommitMessageKeyWarning: View {
+    @Environment(CommitMessageSettings.self) private var keyStatus
 
     var body: some View {
         if let warning = keyStatus.warning {
@@ -20,7 +20,7 @@ struct CommitMessageSheet: View {
     let branches: BranchStore
     let root: URL
     @Environment(\.dismiss) private var dismiss
-    @Environment(OpenAIKeyStatus.self) private var keyStatus
+    @Environment(CommitMessageSettings.self) private var keyStatus
     @State private var patch: String?
     @State private var generation: Task<Void, Never>?
     @State private var error: String?
@@ -39,23 +39,20 @@ struct CommitMessageSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else if let patch {
-                Text("OpenAI will receive the staged diff below. Check it for secrets before sending. API charges may apply.")
+                let size = Int64(patch.utf8.count).formatted(.byteCount(style: .binary))
+
+                Text("\(keyStatus.provider.rawValue) will receive the staged diff below (\(size)). Check it for secrets before sending. API charges may apply.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                ScrollView([.vertical, .horizontal]) {
-                    Text(verbatim: patch)
-                        .font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled)
-                        .padding(12)
-                }
-                .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 240, alignment: .topLeading)
-                .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                StagedDiffPreview(patch: patch)
+                    .frame(maxWidth: .infinity, minHeight: 180, maxHeight: 240)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
             } else if error == nil {
                 ProgressView().frame(maxWidth: .infinity)
             }
 
-            OpenAIKeyWarning()
+            CommitMessageKeyWarning()
 
             if let error {
                 Text(verbatim: error).foregroundStyle(.red)
@@ -94,7 +91,8 @@ struct CommitMessageSheet: View {
                     Button(store.message.isEmpty ? "Generate" : "Generate and replace") {
                         guard keyStatus.isAvailable, let patch, generation == nil else { return }
 
-                        generation = Task { await generate(patch) }
+                        let provider = keyStatus.provider
+                        generation = Task { await generate(patch, with: provider) }
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(patch == nil || generation != nil || branches.isBusy || !store.canGenerateMessage(with: keyStatus))
@@ -122,21 +120,51 @@ struct CommitMessageSheet: View {
                 self.error = error.localizedDescription
             }
         }
+        .onChange(of: keyStatus.provider) {
+            generation?.cancel()
+            dismiss()
+        }
         .onDisappear { generation?.cancel() }
     }
 }
 
+/// Let TextKit lay out the visible portion of large patches as the user scrolls.
+private struct StagedDiffPreview: NSViewRepresentable {
+    let patch: String
+
+    func makeNSView(context _: Context) -> NSScrollView {
+        let scroll = NSTextView.scrollableTextView()
+        scroll.drawsBackground = false
+        scroll.autohidesScrollers = true
+
+        if let text = scroll.documentView as? NSTextView {
+            text.isEditable = false
+            text.isRichText = false
+            text.drawsBackground = false
+            text.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+            text.textContainerInset = NSSize(width: 8, height: 12)
+        }
+
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context _: Context) {
+        guard let text = scroll.documentView as? NSTextView, !text.string.utf8.elementsEqual(patch.utf8) else { return }
+
+        text.string = patch
+        text.scrollToBeginningOfDocument(nil)
+    }
+}
+
 private extension CommitMessageSheet {
-    func generate(_ patch: String) async {
+    func generate(_ patch: String, with provider: CommitMessageProvider) async {
         error = nil
 
         defer { generation = nil }
 
         do {
             try await store.generateMessage(for: patch, at: root) { diff in
-                let key = try await OpenAIKeychain.shared.read()
-
-                return try await OpenAICommitMessage.generate(patch: diff, key: key)
+                try await provider.generate(patch: diff)
             }
 
             dismiss()

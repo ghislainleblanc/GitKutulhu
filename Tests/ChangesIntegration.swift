@@ -23,8 +23,7 @@ struct ChangesIntegration {
         await composer.reload(at: root)
         precondition(composer.canPrepareCommit && !composer.canStageAll && !composer.canCommit)
 
-        // An oversized diff must not become a partial prompt.
-        try write(String(repeating: "é", count: 50000), "oversized.txt", at: root)
+        try write(String(repeating: "é", count: 50000) + "\n", "large.txt", at: root)
         await composer.reload(at: root)
         composer.message = "Draft"
         precondition(composer.canPrepareCommit && composer.canStageAll && !composer.canCommit)
@@ -35,8 +34,8 @@ struct ChangesIntegration {
         composer.message = ""
         precondition(composer.canPrepareCommit && !composer.canCommit)
 
-        await expectNoPreview(service, at: root)
-        try git(["rm", "-f", "--", "oversized.txt"], at: root)
+        try await verifyLargePreview(service, composer: composer, at: root)
+        try git(["rm", "-f", "--", "large.txt"], at: root)
 
         // Paths are NUL-delimited and passed as literal arguments, including pathspec syntax.
         let paths = ["café\tline\nfile.txt", ":(glob)*.txt", "-option.txt", "[abc].txt", "space name.txt", "\u{0301}file", "file"]
@@ -254,6 +253,47 @@ struct ChangesIntegration {
 }
 
 private extension ChangesIntegration {
+    static func verifyLargePreview(_ service: GitBranchService, composer: ChangesStore, at root: URL) async throws {
+        let initial = try await service.stagedDiff(at: root)
+        let limit = GitBranchService.stagedDiffByteLimit
+        precondition(initial.utf8.count > 64 * 1024 && limit == 1024 * 1024)
+
+        // Keep the line count fixed so the hunk header stays the same size.
+        let prefix = String(repeating: "é", count: 50000) + String(repeating: "a", count: limit - initial.utf8.count - 1)
+        try write(prefix + "X\n", "large.txt", at: root)
+        try await service.stage(nil, at: root)
+        try write("unstaged text\n", "large.txt", at: root)
+
+        let preview = try await service.stagedDiff(at: root)
+        precondition(preview.utf8.count == limit && preview.hasSuffix("+" + prefix + "X\n"))
+
+        try await composer.generateMessage(for: preview, at: root) { patch in
+            precondition(patch.utf8.elementsEqual(preview.utf8))
+
+            return "Large change"
+        }
+
+        precondition(composer.message == "Large change")
+
+        // A change at the very end must invalidate an in-flight response.
+        do {
+            try await composer.generateMessage(for: preview, at: root) { _ in
+                try write(prefix + "Y\n", "large.txt", at: root)
+                try await service.stage(nil, at: root)
+
+                return "Outdated"
+            }
+            preconditionFailure("A changed tail must invalidate the draft")
+        } catch CommitMessageError.stale {}
+
+        precondition(composer.message == "Large change")
+
+        // One byte over the limit must not produce a partial prompt.
+        try write(prefix + "XY\n", "large.txt", at: root)
+        try await service.stage(nil, at: root)
+        await expectNoPreview(service, at: root)
+    }
+
     static func expectNoPreview(_ service: GitBranchService, at root: URL) async {
         do {
             _ = try await service.stagedDiff(at: root)
@@ -264,7 +304,12 @@ private extension ChangesIntegration {
     }
 
     static func verifyKeyAvailability(for store: ChangesStore) async {
-        let key = OpenAIKeyStatus()
+        let suite = "GitKutulhuChanges.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let key = CommitMessageSettings(defaults: defaults)
+        precondition(key.provider == .openAI)
         precondition(!store.canGenerateMessage(with: key) && key.warning == nil)
 
         await key.refresh { false }
@@ -272,6 +317,22 @@ private extension ChangesIntegration {
 
         await key.refresh { true }
         precondition(store.canGenerateMessage(with: key) && key.warning == nil)
+
+        // A late availability result for the previous provider must be ignored.
+        await key.refresh {
+            key.provider = .anthropic
+
+            return true
+        }
+
+        precondition(!store.canGenerateMessage(with: key) && key.warning == nil)
+        precondition(CommitMessageSettings(defaults: defaults).provider == .anthropic)
+
+        await key.refresh { false }
+        precondition(key.warning?.contains("Anthropic") == true)
+
+        await key.refresh { true }
+        precondition(store.canGenerateMessage(with: key))
 
         // Removing the key in Settings must win over an older availability check.
         await key.refresh {

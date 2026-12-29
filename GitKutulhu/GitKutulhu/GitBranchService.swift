@@ -25,6 +25,7 @@ nonisolated struct GitOperationError: LocalizedError {
 
 /// Runs Git away from the main actor. Arguments never pass through a shell.
 actor GitBranchService {
+    static let stagedDiffByteLimit = 1024 * 1024
     private let timeout: TimeInterval
 
     init(timeout: TimeInterval = 60) {
@@ -174,7 +175,7 @@ actor GitBranchService {
 
         let arguments = ["diff", "--cached", "--no-ext-diff", "--no-textconv", "--no-color", "--no-renames",
                          "--submodule=short", "--full-index", "--unified=1", "--src-prefix=a/", "--dst-prefix=b/", "--"]
-        let patch = try run(arguments, at: root, previewByteLimit: 65536)
+        let patch = try run(arguments, at: root, previewByteLimit: Self.stagedDiffByteLimit)
 
         guard !patch.isEmpty else {
             throw GitOperationError(errorDescription: String(localized: "Stage changes before generating a commit message."))
@@ -451,7 +452,9 @@ private extension GitBranchService {
         }
 
         if let limit = previewByteLimit, streams.output.count > limit {
-            throw GitOperationError(errorDescription: String(localized: "The staged diff is too large. Stage fewer changes or write the message manually."))
+            let size = Int64(limit).formatted(.byteCount(style: .binary))
+
+            throw GitOperationError(errorDescription: String(localized: "The staged diff exceeds \(size). Stage fewer changes or write the message manually."))
         }
 
         guard allowedStatuses.contains(process.terminationStatus), process.terminationReason == .exit else {

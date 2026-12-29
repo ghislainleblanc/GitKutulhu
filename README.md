@@ -122,23 +122,30 @@ Unresolved files are marked `U`. Resolve them in an external editor and stage
 each resolved file; commits and **Stage all** are disabled while conflicts remain.
 Pull, merge, and rebase actions are not exposed yet.
 
-### Generate a commit message with OpenAI
+### Generate a commit message with OpenAI or Anthropic
 
-Open **GitKutulhu → Settings…** (⌘,) to save, replace, or remove
-your [OpenAI API key](https://platform.openai.com/api-keys). The key is stored
-in macOS Keychain and shared across repositories in the app.
-Without a saved key, Changes shows a warning and disables **Generate with AI…**.
-You can still write a commit message and commit manually.
+Open **GitKutulhu → Settings…** (⌘,) and select **OpenAI** (the default) or
+**Anthropic**. Save an [OpenAI API key](https://platform.openai.com/api-keys)
+or a [workspace-scoped Anthropic API key](https://platform.claude.com/keys/api-keys)
+for the selected provider. The choice applies to all repositories. Each provider
+has a separate key in macOS Keychain. Switching providers keeps both saved keys.
+You can replace or remove the selected provider’s key in Settings.
+
+Without a key for the selected provider, Changes shows a warning and disables
+**Generate with AI…**. You can still write a commit message and commit manually.
 
 Once a key is saved, choose **Generate with AI…** in Changes.
 If nothing is staged, choose **Stage all** in the dialog or cancel and stage
-individual files in Changes. Staging alone never sends a request to OpenAI.
+individual files in Changes. Staging alone never sends a request.
 
-Review the entire preview for sensitive content, including deleted lines and
-filenames. **Generate** sends the displayed staged diff to OpenAI's Responses API
-using GPT-5.4 mini with `store: false`. API charges may apply. The preview covers
-all staged files regardless of the search filter. Unstaged edits and the existing
-draft stay local. Diffs over 64 KiB are rejected instead of being truncated.
+Review the preview for sensitive content, including deleted lines and filenames.
+**Generate** sends the displayed staged diff only to the provider named above
+the preview. OpenAI uses GPT-5.4 mini through the Responses API with `store: false`.
+Anthropic uses Claude Haiku 5.5 through the Messages API. API charges may apply.
+The preview covers all staged files regardless of the search filter. Unstaged
+edits and the existing draft stay local. The preview shows the size of the
+staged diff. GitKutulhu sends up to 1 MiB in a single request and rejects
+larger diffs without truncating them. The provider's token limit still applies.
 
 The result is an editable English draft. **Generate and replace** replaces an
 existing draft only on success. Canceling or changing the staged diff while
@@ -161,8 +168,8 @@ xcodebuild -project GitKutulhu/GitKutulhu.xcodeproj -scheme GitKutulhu \
 ```
 
 The Swift Testing suites in `GitKutulhu/GitKutulhuTests/` cover remote selection
-and push guards, split diffs, commit graph layout, workspace state, and OpenAI
-request formatting and response handling. The test
+and push guards, split diffs, commit graph layout, workspace state, and request formatting
+and response handling for both AI providers. The test
 target compiles the relevant app sources directly and uses isolated preferences.
 It runs without launching the app or accessing a Git repository.
 
@@ -216,7 +223,7 @@ without an API key or network connection.
 ```sh
 swiftc -swift-version 6 -module-cache-path /tmp/GitKutulhu-module-cache \
   GitKutulhu/GitKutulhu/GitBranchService.swift GitKutulhu/GitKutulhu/GitHistory.swift \
-  GitKutulhu/GitKutulhu/GitChanges.swift GitKutulhu/GitKutulhu/OpenAICommitMessage.swift \
+  GitKutulhu/GitKutulhu/GitChanges.swift GitKutulhu/GitKutulhu/CommitMessageProvider.swift \
   Tests/ChangesIntegration.swift \
   -o /tmp/GitKutulhu-changes-tests
 /tmp/GitKutulhu-changes-tests

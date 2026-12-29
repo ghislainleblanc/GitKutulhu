@@ -1,6 +1,50 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ API key" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ API key"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clave de API de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clé API %@"
+          }
+        }
+      }
+    },
+    "%@ will receive the staged diff below (%@). Check it for secrets before sending. API charges may apply." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will receive the staged diff below (%@). Check it for secrets before sending. API charges may apply."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recibirá el diff preparado que aparece a continuación (%@). Comprueba que no contenga datos confidenciales antes de enviarlo. El uso de la API puede tener un coste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ recevra le diff indexé ci-dessous (%@). Vérifiez qu’il ne contient aucune donnée confidentielle avant l’envoi. Des frais d’API peuvent s’appliquer."
+          }
+        }
+      }
+    },
     "+%@" : {
       "localizations" : {
         "en" : {
@@ -67,24 +111,24 @@
         }
       }
     },
-    "Add an OpenAI API key in Settings to generate commit messages." : {
+    "Add an API key for %@ in Settings to generate commit messages." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add an OpenAI API key in Settings to generate commit messages."
+            "value" : "Add an API key for %@ in Settings to generate commit messages."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade una clave de API de OpenAI en Ajustes para generar mensajes de commit."
+            "value" : "Añade una clave de API de %@ en Ajustes para generar mensajes de commit."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoutez une clé API OpenAI dans Réglages pour générer des messages de commit."
+            "value" : "Ajoutez une clé API %@ dans Réglages pour générer des messages de commit."
           }
         }
       }
@@ -220,6 +264,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toutes les branches"
+          }
+        }
+      }
+    },
+    "API usage limit reached. Check your API quota or try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API usage limit reached. Check your API quota or try again later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se ha alcanzado el límite de uso de la API. Comprueba tu cuota de API o inténtalo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite d’utilisation de l’API atteinte. Vérifiez votre quota d’API ou réessayez plus tard."
           }
         }
       }
@@ -467,24 +533,24 @@
         }
       }
     },
-    "Check your OpenAI API key and save a valid key." : {
+    "Check your API key and save a valid key." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check your OpenAI API key and save a valid key."
+            "value" : "Check your API key and save a valid key."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comprueba tu clave de API de OpenAI y guarda una clave válida."
+            "value" : "Comprueba tu clave de API y guarda una clave válida."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifiez votre clé API OpenAI et enregistrez une clé valide."
+            "value" : "Vérifiez votre clé API et enregistrez une clé valide."
           }
         }
       }
@@ -951,24 +1017,24 @@
         }
       }
     },
-    "Could not generate a message. Check your connection and OpenAI API access." : {
+    "Could not generate a message. Check your connection and API access." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not generate a message. Check your connection and OpenAI API access."
+            "value" : "Could not generate a message. Check your connection and API access."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo generar un mensaje. Comprueba tu conexión y tu acceso a la API de OpenAI."
+            "value" : "No se pudo generar un mensaje. Comprueba tu conexión y tu acceso a la API."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de générer un message. Vérifiez votre connexion et votre accès à l’API OpenAI."
+            "value" : "Impossible de générer un message. Vérifiez votre connexion et votre accès à l’API."
           }
         }
       }
@@ -1287,6 +1353,28 @@
         }
       }
     },
+    "Each provider uses a separate Keychain entry for all repositories." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each provider uses a separate Keychain entry for all repositories."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada proveedor usa una entrada del llavero para todos los repositorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque fournisseur utilise une clé distincte du trousseau pour tous les dépôts."
+          }
+        }
+      }
+    },
     "Enter a commit summary." : {
       "localizations" : {
         "en" : {
@@ -1551,24 +1639,24 @@
         }
       }
     },
-    "Generate editable commit messages from staged changes with OpenAI. API usage is billed separately from ChatGPT." : {
+    "Generate editable commit messages from staged changes. API usage is billed separately from chat subscriptions." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Generate editable commit messages from staged changes with OpenAI. API usage is billed separately from ChatGPT."
+            "value" : "Generate editable commit messages from staged changes. API usage is billed separately from chat subscriptions."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Genera mensajes de commit editables a partir de los cambios preparados con OpenAI. El uso de la API se factura por separado de ChatGPT."
+            "value" : "Genera mensajes de commit editables a partir de los cambios preparados. El uso de la API se factura por separado de las suscripciones de chat."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenAI génère des messages de commit modifiables à partir des modifications indexées. L’utilisation de l’API est facturée séparément de ChatGPT."
+            "value" : "Générez des messages de commit modifiables à partir des modifications indexées. L’utilisation de l’API est facturée séparément des abonnements aux services de chat."
           }
         }
       }
@@ -2417,94 +2505,6 @@
         }
       }
     },
-    "OpenAI API key" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI API key"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clave de API de OpenAI"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clé API OpenAI"
-          }
-        }
-      }
-    },
-    "OpenAI did not return a complete message. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI did not return a complete message. Try again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI no devolvió un mensaje completo. Inténtalo de nuevo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI n’a pas renvoyé de message complet. Réessayez."
-          }
-        }
-      }
-    },
-    "OpenAI usage limit reached. Check your API quota or try again later." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI usage limit reached. Check your API quota or try again later."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se ha alcanzado el límite de uso de OpenAI. Comprueba tu cuota de API o inténtalo más tarde."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limite d’utilisation d’OpenAI atteinte. Vérifiez votre quota d’API ou réessayez plus tard."
-          }
-        }
-      }
-    },
-    "OpenAI will receive the staged diff below. Check it for secrets before sending. API charges may apply." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI will receive the staged diff below. Check it for secrets before sending. API charges may apply."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI recibirá el diff preparado que aparece a continuación. Comprueba que no contenga datos confidenciales antes de enviarlo. El uso de la API puede tener un coste."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OpenAI recevra le diff indexé ci-dessous. Vérifiez qu’il ne contient aucune donnée confidentielle avant l’envoi. Des frais d’API peuvent s’appliquer."
-          }
-        }
-      }
-    },
     "Preview only. No repository is modified." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2528,24 +2528,46 @@
         }
       }
     },
-    "Preview staged changes and generate a commit message with OpenAI." : {
+    "Preview staged changes and generate a commit message with %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview staged changes and generate a commit message with OpenAI."
+            "value" : "Preview staged changes and generate a commit message with %@."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisar los cambios preparados y generar un mensaje de commit con OpenAI."
+            "value" : "Revisar los cambios preparados y generar un mensaje de commit con %@."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifier les modifications indexées et générer un message de commit avec OpenAI."
+            "value" : "Vérifier les modifications indexées et générer un message de commit avec %@."
+          }
+        }
+      }
+    },
+    "Provider" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provider"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proveedor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fournisseur"
           }
         }
       }
@@ -2819,24 +2841,24 @@
         }
       }
     },
-    "Remove the OpenAI API key from Keychain?" : {
+    "Remove the %@ API key from Keychain?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove the OpenAI API key from Keychain?"
+            "value" : "Remove the %@ API key from Keychain?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Eliminar la clave de API de OpenAI del llavero?"
+            "value" : "¿Eliminar la clave de API de %@ del llavero?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer la clé API OpenAI du trousseau ?"
+            "value" : "Supprimer la clé API %@ du trousseau ?"
           }
         }
       }
@@ -3574,6 +3596,28 @@
         }
       }
     },
+    "The provider did not return a complete message. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The provider did not return a complete message. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor no devolvió un mensaje completo. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fournisseur n’a pas renvoyé de message complet. Réessayez."
+          }
+        }
+      }
+    },
     "The remote branch is preserved. Git will refuse to delete an unmerged branch." : {
       "localizations" : {
         "en" : {
@@ -3640,24 +3684,24 @@
         }
       }
     },
-    "The staged diff is too large. Stage fewer changes or write the message manually." : {
+    "The staged diff exceeds %@. Stage fewer changes or write the message manually." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The staged diff is too large. Stage fewer changes or write the message manually."
+            "value" : "The staged diff exceeds %@. Stage fewer changes or write the message manually."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El diff preparado es demasiado grande. Prepara menos cambios o escribe el mensaje manualmente."
+            "value" : "El diff preparado supera el límite de %@. Prepara menos cambios o escribe el mensaje manualmente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le diff indexé est trop volumineux. Indexez moins de modifications ou rédigez le message vous-même."
+            "value" : "Le diff indexé dépasse la limite de %@. Indexez moins de modifications ou rédigez le message vous-même."
           }
         }
       }
@@ -3706,25 +3750,25 @@
         }
       }
     },
-    "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI API key from Keychain for both Debug and Release builds. Repository files and staged changes are preserved." : {
+    "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI and Anthropic API keys from Keychain for both Debug and Release builds. Repository files and staged changes are preserved." : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI API key from Keychain for both Debug and Release builds. Repository files and staged changes are preserved."
+            "value" : "This closes all tabs, discards commit drafts, clears preferences and removes the OpenAI and Anthropic API keys from Keychain for both Debug and Release builds. Repository files and staged changes are preserved."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se cerrarán todas las pestañas, se descartarán los borradores de commit, se borrarán las preferencias y se eliminará del llavero la clave de API de OpenAI para las versiones Debug y Release. Se conservarán los archivos de los repositorios y los cambios preparados."
+            "value" : "Se cerrarán todas las pestañas, se descartarán los borradores de commit, se borrarán las preferencias y se eliminarán del llavero las claves de API de OpenAI y Anthropic para las versiones Debug y Release. Se conservarán los archivos de los repositorios y los cambios preparados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cette action ferme tous les onglets, supprime les brouillons de commit, efface les préférences et retire la clé API OpenAI du trousseau pour les versions Debug et Release. Les fichiers des dépôts et les changements indexés sont conservés."
+            "value" : "Cette action ferme tous les onglets, supprime les brouillons de commit, efface les préférences et retire les clés API OpenAI et Anthropic du trousseau pour les versions Debug et Release. Les fichiers des dépôts et les changements indexés sont conservés."
           }
         }
       }
@@ -3969,28 +4013,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vous"
-          }
-        }
-      }
-    },
-    "Your key is saved in macOS Keychain for all repositories." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your key is saved in macOS Keychain for all repositories."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tu clave se guarda en el llavero de macOS para todos los repositorios."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre clé est enregistrée dans le trousseau macOS pour tous les dépôts."
           }
         }
       }

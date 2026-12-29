@@ -147,7 +147,7 @@ struct FileChangeRow: View {
 struct CommitComposer: View {
     @Bindable var store: ChangesStore
     let branches: BranchStore
-    @Environment(OpenAIKeyStatus.self) private var keyStatus
+    @Environment(CommitMessageSettings.self) private var keyStatus
     @Environment(\.scenePhase) private var scenePhase
     @State private var showsGenerator = false
 
@@ -171,7 +171,7 @@ struct CommitComposer: View {
             Button("Generate with AI…", systemImage: "sparkles") { showsGenerator = true }
                 .buttonStyle(.glass)
                 .disabled(branches.isBusy || !store.canGenerateMessage(with: keyStatus))
-                .help("Preview staged changes and generate a commit message with OpenAI.")
+                .help("Preview staged changes and generate a commit message with \(keyStatus.provider.rawValue).")
                 .task(id: scenePhase) { await keyStatus.refresh() }
                 .sheet(isPresented: $showsGenerator) {
                     if let root = store.repositoryRoot {
@@ -179,7 +179,7 @@ struct CommitComposer: View {
                     }
                 }
 
-            OpenAIKeyWarning()
+            CommitMessageKeyWarning()
 
             Button {
                 let message = store.message
@@ -195,7 +195,10 @@ struct CommitComposer: View {
             }.buttonStyle(.glassProminent)
                 .disabled(branches.isBusy || !store.canCommit)
 
-            Text("Commits include staged changes only and remain local until pushed.").font(.caption2).foregroundStyle(.secondary)
+            Text("Commits include staged changes only and remain local until pushed.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }.padding(16)
     }
 }
