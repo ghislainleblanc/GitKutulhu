@@ -89,6 +89,28 @@
         }
       }
     },
+    "A local file blocks “%@”. Move it before rebasing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A local file blocks “%@”. Move it before rebasing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un archivo local bloquea «%@». Muévelo antes de rebasar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un fichier local bloque « %@ ». Déplacez-le avant le rebasage."
+          }
+        }
+      }
+    },
     "A successful response will replace your current draft." : {
       "localizations" : {
         "en" : {
@@ -107,6 +129,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le message généré remplacera votre brouillon actuel."
+          }
+        }
+      }
+    },
+    "Abort rebase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abort rebase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar rebase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner le rebasage"
+          }
+        }
+      }
+    },
+    "Abort rebase?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abort rebase?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cancelar el rebase?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner le rebasage ?"
+          }
+        }
+      }
+    },
+    "Abort rebase…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abort rebase…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar rebase…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner le rebasage…"
           }
         }
       }
@@ -837,6 +925,28 @@
         }
       }
     },
+    "Commit, stash or move your changes and untracked files before rebasing." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commit, stash or move your changes and untracked files before rebasing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de rebasar, confirma, guarda en un stash o mueve los cambios y los archivos sin seguimiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant le rebasage, validez, remisez ou déplacez vos modifications et les fichiers non suivis."
+          }
+        }
+      }
+    },
     "Commits include staged changes only and remain local until pushed." : {
       "localizations" : {
         "en" : {
@@ -899,6 +1009,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comparaison avec le premier parent"
+          }
+        }
+      }
+    },
+    "Continue or abort the rebase first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue or abort the rebase first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Primero continúa o cancela el rebase."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poursuivez ou abandonnez d’abord le rebasage."
+          }
+        }
+      }
+    },
+    "Continue rebase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue rebase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar rebase"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poursuivre le rebasage"
           }
         }
       }
@@ -1365,6 +1519,28 @@
         }
       }
     },
+    "Finish the current Git operation before starting a rebase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish the current Git operation before starting a rebase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finaliza la operación de Git en curso antes de iniciar un rebase."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez l’opération Git en cours avant de lancer un rebasage."
+          }
+        }
+      }
+    },
     "Folder name" : {
       "localizations" : {
         "en" : {
@@ -1603,6 +1779,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Échec de l’opération Git"
+          }
+        }
+      }
+    },
+    "Git will return to the original branch state and discard conflict resolutions and other tracked changes made during the rebase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git will return to the original branch state and discard conflict resolutions and other tracked changes made during the rebase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git restaurará el estado original de la rama y descartará las resoluciones de conflictos y los demás cambios en archivos bajo seguimiento realizados durante el rebase."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Git rétablira l’état initial de la branche et supprimera les résolutions de conflits et les autres modifications apportées aux fichiers suivis pendant le rebasage."
           }
         }
       }
@@ -2245,6 +2443,94 @@
         }
       }
     },
+    "Rebase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebaser"
+          }
+        }
+      }
+    },
+    "Rebase current branch onto this branch…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase current branch onto this branch…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasar la rama actual sobre esta rama…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebaser la branche active sur cette branche…"
+          }
+        }
+      }
+    },
+    "Rebase current branch?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase current branch?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Rebasar la rama actual?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebaser la branche active ?"
+          }
+        }
+      }
+    },
+    "Rebase in progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase in progress"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebase en curso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebasage en cours"
+          }
+        }
+      }
+    },
     "Reconnect the drive or restore the folder, then retry." : {
       "localizations" : {
         "en" : {
@@ -2465,6 +2751,28 @@
         }
       }
     },
+    "Replay commits from “%@” onto “%@”? This rewrites local history and can make published commits diverge. Nothing will be pushed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay commits from “%@” onto “%@”? This rewrites local history and can make published commits diverge. Nothing will be pushed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a aplicar los commits de «%@» sobre «%@»? Se reescribirá el historial local y podría divergir del publicado. No se enviará nada al remoto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réappliquer les commits de « %@ » sur « %@ » ? L’historique local sera réécrit et pourra diverger de l’historique publié. Rien ne sera poussé."
+          }
+        }
+      }
+    },
     "Repository history" : {
       "localizations" : {
         "en" : {
@@ -2681,6 +2989,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Réessayer"
+          }
+        }
+      }
+    },
+    "Review staged changes before continuing the rebase." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review staged changes before continuing the rebase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa los cambios preparados antes de continuar el rebase."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez les modifications indexées avant de poursuivre le rebasage."
           }
         }
       }
@@ -2945,6 +3275,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modifications indexées"
+          }
+        }
+      }
+    },
+    "The branch or rebase changed. Refresh and review the repository." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The branch or rebase changed. Refresh and review the repository."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La rama o el rebase ha cambiado. Actualiza y revisa el repositorio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La branche ou le rebasage a changé. Actualisez et vérifiez le dépôt."
           }
         }
       }

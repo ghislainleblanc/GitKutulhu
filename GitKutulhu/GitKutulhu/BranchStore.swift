@@ -14,6 +14,10 @@ final class BranchStore {
     var selectedRemote = ""
     private let service = GitBranchService()
 
+    var canManageBranches: Bool {
+        !isBusy && repository != nil && repository?.rebase == nil
+    }
+
     var branchLabel: String {
         guard let repository else { return String(localized: "No repository") }
 
@@ -72,6 +76,20 @@ final class BranchStore {
 
     func checkout(_ branch: GitBranch) {
         perform { root in try await self.service.checkout(branch, at: root) }
+    }
+
+    func rebase(_ plan: GitRebase) {
+        guard canManageBranches else { return }
+
+        perform { root in try await self.service.rebase(plan, at: root) }
+    }
+
+    func continueRebase(_ state: GitRebaseState) {
+        perform { root in try await self.service.continueRebase(state, at: root) }
+    }
+
+    func abortRebase(_ state: GitRebaseState) {
+        perform { root in try await self.service.abortRebase(state, at: root) }
     }
 
     func rename(_ branch: GitBranch, to name: String) {

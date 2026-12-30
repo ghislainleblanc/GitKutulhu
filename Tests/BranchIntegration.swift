@@ -99,6 +99,8 @@ struct BranchIntegration {
 
         let withEnv = try await service.snapshot(at: clone).branches.first { $0.name == "with-env" }!
         try await expectFailure { try await service.checkout(withEnv, at: clone) }
+        let overwrite = GitRebase(root: state.root, source: main, target: withEnv)
+        try await expectFailure { try await service.rebase(overwrite, at: state.root) }
         let preserved = try String(contentsOf: env, encoding: .utf8)
         precondition(preserved == "private")
 
@@ -129,6 +131,8 @@ struct BranchIntegration {
         try await expectFailure { try await service.checkout(linkedBranch, at: clone) }
         try await expectFailure { try await service.delete(linkedBranch, at: clone) }
 
+        try await verifyRebase(in: linkedState, mainWorktree: state.root)
+
         try git(["checkout", "--detach"], at: clone)
 
         state = try await service.snapshot(at: clone)
@@ -150,11 +154,92 @@ struct BranchIntegration {
             print("PASS: live GitHub HTTPS fetch and tracking checkout (public repository)")
         }
 
-        print("PASS: real Git branch integration, tracking, fetch/prune, push rejection, dirty-file preservation, validation, detached HEAD")
+        print("PASS: real Git branch integration, tracking, fetch/prune, push rejection, rebase, conflict recovery, dirty-file preservation, validation, detached HEAD")
     }
 }
 
 private extension BranchIntegration {
+    static func verifyRebase(in snapshot: GitRepositorySnapshot, mainWorktree: URL) async throws {
+        let service = GitBranchService()
+        let root = snapshot.root
+        let file = root.appendingPathComponent("file.txt")
+        let local = root.appendingPathComponent("local.txt")
+        let remote = snapshot.branches.first { $0.ref == "refs/remotes/origin/main" }!
+        let original = snapshot.currentLocalBranch!
+        let stale = GitRebase(root: root, source: original, target: remote)
+
+        try git(["config", "rebase.autoStash", "true"], at: root)
+        try git(["config", "rebase.updateRefs", "true"], at: root)
+        try git(["config", "core.editor", "false"], at: root)
+        try git(["tag", "origin/main", "HEAD"], at: root)
+        try git(["branch", "origin/main", "HEAD"], at: root)
+        try "local\n".write(to: local, atomically: true, encoding: .utf8)
+        try await expectFailure { try await service.rebase(stale, at: root) }
+        try git(["add", "local.txt"], at: root)
+        try await expectFailure { try await service.rebase(stale, at: root) }
+        try git(["commit", "-m", "Local work"], at: root)
+        try git(["branch", "keep-here"], at: root)
+        try await expectFailure { try await service.rebase(stale, at: root) }
+
+        let source = try await service.snapshot(atRoot: root).currentLocalBranch!
+        let plan = GitRebase(root: root, source: source, target: remote)
+        let same = GitRebase(root: root, source: source, target: source)
+        try await expectFailure { try await service.rebase(same, at: root) }
+        try await expectFailure { try await service.rebase(plan, at: mainWorktree) }
+        try git(["switch", "--detach"], at: root)
+        try await expectFailure { try await service.rebase(plan, at: root) }
+        try git(["switch", "keep-here"], at: root)
+        try await expectFailure { try await service.rebase(plan, at: root) }
+        try git(["switch", source.name], at: root)
+
+        try "dirty\n".write(to: file, atomically: true, encoding: .utf8)
+        try await expectFailure { try await service.rebase(plan, at: root) }
+        let dirty = try String(contentsOf: file, encoding: .utf8)
+        precondition(dirty == "dirty\n")
+        try git(["restore", "file.txt"], at: root)
+
+        try await service.rebase(plan, at: root)
+        let rebased = try await service.snapshot(atRoot: root)
+        let parent = try git(["rev-parse", "HEAD^"], at: root)
+        precondition(parent == remote.tip + "\n")
+        precondition(rebased.currentBranch == source.name && rebased.rebase == nil)
+        precondition(rebased.branches.first { $0.ref == "refs/heads/keep-here" }?.tip == source.tip)
+
+        // Replay a conflicting local commit in the linked worktree only.
+        try git(["switch", "-c", "conflict", original.tip], at: root)
+        try "conflicting\n".write(to: file, atomically: true, encoding: .utf8)
+        try git(["commit", "-am", "Conflicting change"], at: root)
+        let conflict = try await service.snapshot(atRoot: root).currentLocalBranch!
+        let moved = GitRebase(root: root, source: conflict, target: original)
+        try await expectFailure { try await service.rebase(moved, at: root) }
+        let replay = GitRebase(root: root, source: conflict, target: rebased.currentLocalBranch!)
+        try await service.rebase(replay, at: root)
+        let paused = try await service.snapshot(atRoot: root).rebase!
+        let unaffected = try await service.snapshot(atRoot: mainWorktree)
+        precondition(paused.hasConflicts && unaffected.rebase == nil)
+        try await expectFailure { try await service.continueRebase(paused, at: root) }
+        try await expectFailure { try await service.abortRebase(paused, at: mainWorktree) }
+        try await service.abortRebase(paused, at: root)
+        let restored = try await service.snapshot(atRoot: root)
+        precondition(restored.rebase == nil && restored.currentLocalBranch == conflict)
+
+        try await service.rebase(replay, at: root)
+        try await expectFailure { try await service.abortRebase(paused, at: root) }
+        let reopened = GitBranchService()
+        let unresolved = try await reopened.workingChanges(at: root).first { $0.conflicted }!
+        try "resolved\n".write(to: file, atomically: true, encoding: .utf8)
+        try await reopened.stage(unresolved, at: root)
+        let resolved = try await reopened.snapshot(atRoot: root).rebase!
+        precondition(!resolved.hasConflicts)
+        try await expectFailure { try await reopened.commit("Wrong commit", at: root) }
+        try await reopened.continueRebase(resolved, at: root)
+        let finished = try await reopened.snapshot(atRoot: root)
+        let message = try git(["log", "-1", "--format=%s"], at: root)
+        let contents = try String(contentsOf: file, encoding: .utf8)
+        precondition(finished.currentBranch == conflict.name && finished.rebase == nil)
+        precondition(message == "Conflicting change\n" && contents == "resolved\n")
+    }
+
     static func expectFailure(_ operation: () async throws -> Void) async throws {
         do {
             try await operation()

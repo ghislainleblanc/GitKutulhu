@@ -40,7 +40,7 @@ struct WorkspaceToolbar: ToolbarContent {
 
             Button("Push branch", systemImage: "arrow.up", action: store.push)
                 .help("Publish the current branch to the selected remote")
-                .disabled(store.isBusy || store.repository?.currentBranch == nil || store.selectedRemote.isEmpty)
+                .disabled(!store.canManageBranches || store.repository?.currentBranch == nil || store.selectedRemote.isEmpty)
         }
 
         ToolbarSpacer(.fixed)
@@ -48,7 +48,7 @@ struct WorkspaceToolbar: ToolbarContent {
         ToolbarItem {
             Button("Branch", systemImage: "arrow.triangle.branch", action: createBranch)
                 .help("Create branch")
-                .disabled(store.isBusy || store.repository == nil)
+                .disabled(!store.canManageBranches)
         }
     }
 }
@@ -88,7 +88,7 @@ struct RepositorySidebar: View {
 
                         Button(action: createBranch) { Image(systemName: "plus") }
                             .buttonStyle(.plain).help("Create branch").accessibilityLabel("Create branch")
-                            .disabled(store.repository == nil || store.isBusy)
+                            .disabled(!store.canManageBranches)
                     }
 
                     ForEach(store.repository?.branches.filter { $0.remote == nil } ?? []) { branch in
@@ -115,14 +115,11 @@ struct RepositoryBranchRow: View {
     let branch: GitBranch
     @State private var showsRename = false
     @State private var showsDelete = false
+    @State private var pendingRebase: GitRebase?
     @State private var name = ""
 
     var isCurrent: Bool {
-        branch.remote == nil && store.repository?.currentBranch == branch.name
-    }
-
-    var displayName: String {
-        branch.remote.map { $0 + "/" + branch.name } ?? branch.name
+        branch.remote == nil && store.repository?.currentBranch?.utf8.elementsEqual(branch.name.utf8) == true
     }
 
     var body: some View {
@@ -131,7 +128,7 @@ struct RepositoryBranchRow: View {
                 Image(systemName: "arrow.triangle.branch")
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: displayName).lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: branch.displayName).lineLimit(1).truncationMode(.middle)
 
                     if !branch.upstream.isEmpty {
                         Text(verbatim: branch.upstream).font(.caption2).foregroundStyle(.secondary)
@@ -148,20 +145,38 @@ struct RepositoryBranchRow: View {
             .padding(.vertical, 7).padding(.horizontal, 8)
             .background(isCurrent ? Color.accentColor.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 10))
         }
-        .buttonStyle(.plain).disabled(store.isBusy)
+        .buttonStyle(.plain)
         .help("Check out branch")
         .contextMenu {
-            Button("Check out branch") { store.checkout(branch) }.disabled(isCurrent || store.isBusy)
+            Button("Check out branch") { store.checkout(branch) }.disabled(isCurrent)
+
+            Button("Rebase current branch onto this branch…") {
+                if let repository = store.repository, let source = repository.currentLocalBranch {
+                    pendingRebase = GitRebase(root: repository.root, source: source, target: branch)
+                }
+            }
+            .disabled(isCurrent || store.repository?.currentLocalBranch == nil)
 
             if branch.remote == nil {
                 Button("Rename branch") {
                     name = branch.name
                     showsRename = true
                 }
-                .disabled(store.isBusy)
 
-                Button("Delete local branch", role: .destructive) { showsDelete = true }.disabled(isCurrent || store.isBusy)
+                Button("Delete local branch", role: .destructive) { showsDelete = true }.disabled(isCurrent)
             }
+        }
+        .disabled(!store.canManageBranches)
+        .alert("Rebase current branch?", isPresented: Binding(get: { pendingRebase != nil }, set: {
+            if !$0 {
+                pendingRebase = nil
+            }
+        }), presenting: pendingRebase) { plan in
+            Button("Cancel", role: .cancel) {}
+
+            Button("Rebase", role: .destructive) { store.rebase(plan) }
+        } message: { plan in
+            Text("Replay commits from “\(plan.source.name)” onto “\(plan.target.displayName)”? This rewrites local history and can make published commits diverge. Nothing will be pushed.")
         }
         .alert("Rename branch", isPresented: $showsRename) {
             TextField("Branch name", text: $name)
@@ -178,6 +193,48 @@ struct RepositoryBranchRow: View {
             Text(verbatim: branch.name)
 
             Text("The remote branch is preserved. Git will refuse to delete an unmerged branch.")
+        }
+    }
+}
+
+struct RebaseBanner: View {
+    let store: BranchStore
+    let state: GitRebaseState
+    @State private var showsAbort = false
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "arrow.triangle.branch")
+                .foregroundStyle(.orange)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Rebase in progress").font(.headline)
+
+                if state.hasConflicts {
+                    Text("Resolve conflicts in your editor, then stage the resolved files.")
+                } else {
+                    Text("Review staged changes before continuing the rebase.")
+                }
+            }
+
+            Spacer()
+
+            Button("Abort rebase…", role: .destructive) { showsAbort = true }
+                .buttonStyle(.glass)
+
+            Button("Continue rebase") { store.continueRebase(state) }
+                .buttonStyle(.glassProminent)
+                .disabled(state.hasConflicts)
+        }
+        .disabled(store.isBusy)
+        .padding(14)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+        .alert("Abort rebase?", isPresented: $showsAbort) {
+            Button("Cancel", role: .cancel) {}
+
+            Button("Abort rebase", role: .destructive) { store.abortRebase(state) }
+        } message: {
+            Text("Git will return to the original branch state and discard conflict resolutions and other tracked changes made during the rebase.")
         }
     }
 }

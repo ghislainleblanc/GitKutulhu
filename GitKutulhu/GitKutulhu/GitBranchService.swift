@@ -4,12 +4,30 @@ import Foundation
 nonisolated struct GitBranch: Identifiable, Sendable, Equatable {
     let name: String
     let ref: String
+    let tip: String
     let upstream: String
     let remote: String?
 
     var id: String {
         ref
     }
+
+    var displayName: String {
+        remote.map { $0 + "/" + name } ?? name
+    }
+}
+
+nonisolated struct GitRebase: Sendable {
+    let root: URL
+    let source: GitBranch
+    let target: GitBranch
+}
+
+nonisolated struct GitRebaseState: Sendable, Equatable {
+    fileprivate let directory: URL
+    fileprivate let inode: ino_t
+    fileprivate let started: time_t
+    let hasConflicts: Bool
 }
 
 nonisolated struct GitRepositorySnapshot: Sendable {
@@ -17,6 +35,13 @@ nonisolated struct GitRepositorySnapshot: Sendable {
     let currentBranch: String?
     let branches: [GitBranch]
     let remotes: [String]
+    var rebase: GitRebaseState?
+
+    var currentLocalBranch: GitBranch? {
+        guard let currentBranch else { return nil }
+
+        return branches.first { $0.remote == nil && $0.name.utf8.elementsEqual(currentBranch.utf8) }
+    }
 }
 
 nonisolated struct GitOperationError: LocalizedError {
@@ -127,6 +152,7 @@ actor GitBranchService {
 
     func create(_ name: String, at root: URL) throws {
         try requireRoot(root)
+        try requireNoRebase(at: root)
         try validate(name, at: root)
 
         try run(["switch", "--no-overwrite-ignore", "--no-guess", "-c", name], at: root)
@@ -266,6 +292,7 @@ actor GitBranchService {
 
     func commit(_ message: String, at root: URL) throws {
         try requireRoot(root)
+        try requireNoRebase(at: root)
 
         guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw GitOperationError(errorDescription: String(localized: "Enter a commit summary."))
@@ -300,6 +327,7 @@ actor GitBranchService {
 
     func checkout(_ branch: GitBranch, at root: URL) throws {
         try requireRoot(root)
+        try requireNoRebase(at: root)
         try validate(branch.name, at: root)
 
         if branch.remote != nil {
@@ -312,6 +340,7 @@ actor GitBranchService {
 
     func rename(_ branch: GitBranch, to name: String, at root: URL) throws {
         try requireRoot(root)
+        try requireNoRebase(at: root)
         try requireLocal(branch)
         try validate(name, at: root)
 
@@ -320,10 +349,55 @@ actor GitBranchService {
 
     func delete(_ branch: GitBranch, at root: URL) throws {
         try requireRoot(root)
+        try requireNoRebase(at: root)
         try requireLocal(branch)
 
         // No force deletion: Git protects unmerged branches and other worktrees.
         try run(["branch", "-d", "--", branch.name], at: root)
+    }
+
+    func rebase(_ plan: GitRebase, at root: URL) throws {
+        try requireRoot(root)
+
+        let directory = try gitDirectory(at: root)
+        let operations = ["rebase-merge", "rebase-apply", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "sequencer"]
+
+        guard !operations.contains(where: { FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path) }) else {
+            throw GitOperationError(errorDescription: String(localized: "Finish the current Git operation before starting a rebase."))
+        }
+
+        let snapshot = try readSnapshot(at: root)
+
+        guard plan.root == root, let source = snapshot.currentLocalBranch,
+              source.ref.utf8.elementsEqual(plan.source.ref.utf8), source.tip == plan.source.tip,
+              let target = snapshot.branches.first(where: { $0.ref.utf8.elementsEqual(plan.target.ref.utf8) }),
+              target.tip == plan.target.tip, !source.ref.utf8.elementsEqual(target.ref.utf8)
+        else { throw staleRebase }
+
+        try requireCleanWorktree(for: plan)
+
+        guard let current = try currentBranch(at: root), current.utf8.elementsEqual(source.name.utf8),
+              try head(at: root) == source.tip else { throw staleRebase }
+
+        // Pin the confirmed tip and never let rebase.updateRefs move other branches.
+        try runRebase(["--merge", "--no-autostash", "--no-update-refs", "--no-fork-point", "--", target.tip], at: root)
+    }
+
+    func continueRebase(_ state: GitRebaseState, at root: URL) throws {
+        try requireRoot(root)
+        try requireResolvedIndex(at: root)
+
+        guard try rebaseState(at: root) == state else { throw staleRebase }
+
+        try runRebase(["--continue"], at: root)
+    }
+
+    func abortRebase(_ state: GitRebaseState, at root: URL) throws {
+        try requireRoot(root)
+
+        guard try rebaseState(at: root) == state else { throw staleRebase }
+
+        try run(["rebase", "--abort"], at: root)
     }
 
     func fetch(at root: URL) throws {
@@ -334,6 +408,7 @@ actor GitBranchService {
 
     func push(_ branch: String, to remote: String, at root: URL) throws {
         try requireRoot(root)
+        try requireNoRebase(at: root)
         try validate(branch, at: root)
 
         let remotes = try run(["remote"], at: root).components(separatedBy: "\n")
@@ -353,6 +428,80 @@ actor GitBranchService {
 private extension GitBranchService {
     enum Mode {
         case discover, local, clone, network
+    }
+
+    var staleRebase: GitOperationError {
+        GitOperationError(errorDescription: String(localized: "The branch or rebase changed. Refresh and review the repository."))
+    }
+
+    func requireCleanWorktree(for plan: GitRebase) throws {
+        let status = try run(["status", "--porcelain=v1", "-z", "--untracked-files=normal", "--ignore-submodules=none"], at: plan.root)
+
+        guard status.isEmpty else {
+            throw GitOperationError(errorDescription: String(localized: "Commit, stash or move your changes and untracked files before rebasing."))
+        }
+
+        // Git may silently overwrite ignored files when it checks out the new base.
+        let additions = try run(["diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", plan.source.tip, plan.target.tip, "--"], at: plan.root)
+
+        for path in additions.utf8.split(separator: 0) {
+            let components = path.split(separator: UInt8(ascii: "/"))
+            var destination = plan.root.path
+            var info = stat()
+
+            for (offset, component) in components.enumerated() {
+                destination += "/" + String(decoding: component, as: UTF8.self)
+                let result = lstat(destination, &info)
+
+                if result != 0, errno == ENOENT { break }
+
+                guard result == 0, offset < components.count - 1, info.st_mode & S_IFMT == S_IFDIR else {
+                    let file = String(decoding: path, as: UTF8.self)
+
+                    throw GitOperationError(errorDescription: String(localized: "A local file blocks “\(file)”. Move it before rebasing."))
+                }
+            }
+        }
+    }
+
+    func gitDirectory(at root: URL) throws -> URL {
+        let path = try line(["rev-parse", "--absolute-git-dir"], at: root)
+
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    func rebaseState(at root: URL) throws -> GitRebaseState? {
+        // Each linked worktree has its own Git directory. git am also uses rebase-apply.
+        let directory = try gitDirectory(at: root)
+
+        for name in ["rebase-merge", "rebase-apply"] {
+            let path = directory.appendingPathComponent(name)
+            var info = stat()
+
+            guard lstat(path.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR,
+                  !FileManager.default.fileExists(atPath: path.appendingPathComponent("applying").path) else { continue }
+
+            let conflicts = try run(["ls-files", "--unmerged", "-z", "--"], at: root)
+
+            return GitRebaseState(directory: path, inode: info.st_ino, started: info.st_birthtimespec.tv_sec, hasConflicts: !conflicts.isEmpty)
+        }
+
+        return nil
+    }
+
+    func requireNoRebase(at root: URL) throws {
+        guard try rebaseState(at: root) == nil else {
+            throw GitOperationError(errorDescription: String(localized: "Continue or abort the rebase first."))
+        }
+    }
+
+    func runRebase(_ arguments: [String], at root: URL) throws {
+        do {
+            try run(["rebase"] + arguments, at: root)
+        } catch {
+            // Conflicts are a resumable pause, shown in the workspace after refresh.
+            guard (try? rebaseState(at: root))?.hasConflicts == true else { throw error }
+        }
     }
 
     var invalidReset: GitOperationError {
@@ -387,27 +536,27 @@ private extension GitBranchService {
     func readSnapshot(at root: URL) throws -> GitRepositorySnapshot {
         let current = try currentBranch(at: root)
         let remotes = try run(["remote"], at: root).components(separatedBy: "\n").filter { !$0.isEmpty }
-        let output = try run(["for-each-ref", "--sort=refname", "--format=%(refname)%09%(upstream:short)%09%(symref)", "refs/heads/", "refs/remotes/"], at: root)
+        let output = try run(["for-each-ref", "--sort=refname", "--format=%(refname)%09%(upstream:short)%09%(symref)%09%(objectname)", "refs/heads/", "refs/remotes/"], at: root)
 
         let branches = output.split(separator: "\n").compactMap { line -> GitBranch? in
             let fields = line.components(separatedBy: "\t")
 
-            guard fields.count == 3, fields[2].isEmpty else { return nil }
+            guard fields.count == 4, fields[2].isEmpty else { return nil }
 
             let ref = fields[0]
 
             if ref.hasPrefix("refs/heads/") {
-                return GitBranch(name: String(ref.dropFirst("refs/heads/".count)), ref: ref, upstream: fields[1], remote: nil)
+                return GitBranch(name: String(ref.dropFirst("refs/heads/".count)), ref: ref, tip: fields[3], upstream: fields[1], remote: nil)
             }
 
             let short = String(ref.dropFirst("refs/remotes/".count))
 
             guard let remote = remotes.sorted(by: { $0.count > $1.count }).first(where: { short.hasPrefix($0 + "/") }) else { return nil }
 
-            return GitBranch(name: String(short.dropFirst(remote.count + 1)), ref: ref, upstream: "", remote: remote)
+            return GitBranch(name: String(short.dropFirst(remote.count + 1)), ref: ref, tip: fields[3], upstream: "", remote: remote)
         }
 
-        return GitRepositorySnapshot(root: root, currentBranch: current, branches: branches, remotes: remotes)
+        return try GitRepositorySnapshot(root: root, currentBranch: current, branches: branches, remotes: remotes, rebase: rebaseState(at: root))
     }
 
     func worktreeRoot(at folder: URL, mode: Mode) throws -> URL {
@@ -489,6 +638,12 @@ private extension GitBranchService {
         process.currentDirectoryURL = root
 
         process.environment = try environment(at: root, mode: mode)
+
+        if arguments.first == "rebase" {
+            process.environment?["GIT_EDITOR"] = "true"
+            process.environment?["GIT_SEQUENCE_EDITOR"] = "true"
+        }
+
         process.standardInput = FileHandle.nullDevice
 
         let output = Pipe()

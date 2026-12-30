@@ -13,8 +13,12 @@ struct ChangesView: View {
             } else if branches.repository?.root != store.repositoryRoot || store.isLoading {
                 ProgressView("Loading changed files…")
             } else if store.isWorkingTreeClean {
-                CleanWorkingTreeView(message: $store.message)
-                    .disabled(branches.isBusy)
+                if branches.repository?.rebase != nil {
+                    ContentUnavailableView("Working tree clean", systemImage: "checkmark.circle")
+                } else {
+                    CleanWorkingTreeView(message: $store.message)
+                        .disabled(branches.isBusy)
+                }
             } else if store.files.isEmpty, let error = store.error {
                 ContentUnavailableView("Working changes", systemImage: "exclamationmark.triangle", description: Text(verbatim: error))
                     .textSelection(.enabled)
@@ -23,9 +27,11 @@ struct ChangesView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         FileChangeList(branches: branches, store: store, search: search)
 
-                        Divider()
+                        if branches.repository?.rebase == nil {
+                            Divider()
 
-                        CommitComposer(store: store, branches: branches)
+                            CommitComposer(store: store, branches: branches)
+                        }
                     }
                     .frame(minWidth: 260, idealWidth: 300, maxWidth: 360)
 
@@ -167,7 +173,7 @@ private struct FileChangeList: View {
             Text(verbatim: error).foregroundStyle(.red).textSelection(.enabled).padding()
         }
 
-        if store.hasConflicts {
+        if store.hasConflicts, branches.repository?.rebase == nil {
             Text("Resolve conflicts in your editor, then stage the resolved files.")
                 .font(.caption).foregroundStyle(.orange).padding()
         }

@@ -59,6 +59,24 @@ and may be in English. Interface strings include English, French, and Spanish.
 Detached HEAD is displayed explicitly; push is unavailable until on a branch.
 An empty repository needs an initial commit before creating branches.
 
+### Rebase a branch
+
+Check out the local branch whose commits you want to replay. Right-click the
+new base in **Local branches** or **Remote branches**, choose **Rebase current
+branch onto this branch…**, and check both names before confirming. For example,
+to rebase `feature` onto `origin/main`, check out `feature`, choose **Fetch** if
+you need the latest remote changes, then right-click `origin/main`.
+
+Start with a clean working tree, including untracked files. Rebasing rewrites
+local history and can cause a published branch to diverge. The app does not
+automatically stash, fetch or push.
+
+If Git pauses for conflicts, edit the affected files, stage each resolution in
+**Working changes**, then choose **Continue rebase**. Repeat for later conflicts.
+**Abort rebase…** restores the original branch and discards your resolutions
+and other tracked edits made during the rebase. Reopening the repository or
+choosing **Refresh** shows the controls for a paused rebase.
+
 ### GitHub authentication and distribution
 
 GitHub integration uses the real Git SSH/HTTPS transport, rather than the GitHub
@@ -186,8 +204,9 @@ It runs without launching the app or accessing a Git repository.
 The standalone Swift 6 integration test runs the same branch service used by the
 app against disposable Git repositories and a bare remote. It covers creation,
 checkout, rename, safe deletion, publishing/upstream setup, remote tracking,
-fetch/prune, rejected pushes, invalid and duplicate names, detached HEAD, and
-preservation of uncommitted files when checkout fails. It does not modify your
+fetch/prune, rejected pushes, invalid and duplicate names, detached HEAD,
+rebasing onto local and remote-tracking branches, conflict recovery in a linked
+worktree, and preservation of uncommitted files. It does not modify your
 working repository or push to GitHub.
 
 ```sh

@@ -91,6 +91,10 @@ struct RepositoryWorkspaceView: View {
 
     var body: some View {
         VStack(spacing: 12) {
+            if let state = branches.repository?.rebase {
+                RebaseBanner(store: branches, state: state)
+            }
+
             HStack(spacing: 12) {
                 RepositorySidebar(store: branches, section: $session.section, createBranch: { showsBranchSheet = true })
                     .frame(width: 232)
@@ -111,6 +115,11 @@ struct RepositoryWorkspaceView: View {
         }
         .toolbar {
             WorkspaceToolbar(store: branches, createBranch: { showsBranchSheet = true })
+        }
+        .onChange(of: branches.repository?.rebase != nil) { _, rebasing in
+            if rebasing {
+                session.section = .changes
+            }
         }
         .sheet(isPresented: $showsBranchSheet) {
             BranchSheet(name: $branchName, isBusy: branches.isBusy, error: branches.error) {
